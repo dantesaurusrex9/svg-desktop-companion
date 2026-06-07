@@ -21,7 +21,7 @@ struct CompanionAnimationClip {
         switch preset {
         case .idleOnly:
             []
-        case .wholeObjectReaction, .legoSmash:
+        case .wholeObjectReaction, .legoSmash, .goldenKingOfUwu:
             CompanionAnimationState.allCases
         }
     }
@@ -63,6 +63,31 @@ struct CompanionAnimationClip {
             windUpMarkup = frameMarkup(from: markup, armRotation: -160, impactOpacity: 0)
             strikeMarkup = frameMarkup(from: markup, armRotation: 15, impactOpacity: 1)
             flareMarkup = frameMarkup(from: markup, armRotation: -22, impactOpacity: 1)
+        case .goldenKingOfUwu:
+            windUpMarkup = goldenKingTypingMarkup(
+                from: markup,
+                gateOpacity: "0.35",
+                swordOpacity: "0.65",
+                swordTransform: "translate(-14 4) rotate(-13 139 94)",
+                flareOpacity: "0",
+                sparkOpacity: "0"
+            )
+            strikeMarkup = goldenKingTypingMarkup(
+                from: markup,
+                gateOpacity: "0.8",
+                swordOpacity: "1",
+                swordTransform: "translate(-6 -3) rotate(-8 139 94)",
+                flareOpacity: "0.8",
+                sparkOpacity: "0.65"
+            )
+            flareMarkup = goldenKingTypingMarkup(
+                from: markup,
+                gateOpacity: "1",
+                swordOpacity: "1",
+                swordTransform: "translate(4 -8) rotate(-4 139 94)",
+                flareOpacity: "1",
+                sparkOpacity: "1"
+            )
         }
 
         return CompanionAnimationClip(
@@ -73,7 +98,7 @@ struct CompanionAnimationClip {
                 CompanionAnimationFrame(image: renderer(flareMarkup), delay: 0.16)
             ],
             duration: 0.30,
-            layerAnimation: typingLayerAnimation()
+            layerAnimation: preset == .goldenKingOfUwu ? goldenKingTypingLayerAnimation() : typingLayerAnimation()
         )
     }
 
@@ -83,9 +108,17 @@ struct CompanionAnimationClip {
         renderer: (String) -> NSImage
     ) -> CompanionAnimationClip {
         let restingMarkup = restingMarkup(from: markup, preset: preset)
+        let activeMarkup: String
+        switch preset {
+        case .goldenKingOfUwu:
+            activeMarkup = goldenKingThinkingMarkup(from: markup)
+        case .idleOnly, .wholeObjectReaction, .legoSmash:
+            activeMarkup = restingMarkup
+        }
+
         return CompanionAnimationClip(
             resting: renderer(restingMarkup),
-            frames: [CompanionAnimationFrame(image: renderer(restingMarkup), delay: 0)],
+            frames: [CompanionAnimationFrame(image: renderer(activeMarkup), delay: 0)],
             duration: 1.25,
             layerAnimation: thinkingLayerAnimation()
         )
@@ -97,6 +130,8 @@ struct CompanionAnimationClip {
             markup
         case .legoSmash:
             frameMarkup(from: markup, armRotation: -145, impactOpacity: 0)
+        case .goldenKingOfUwu:
+            goldenKingRestingMarkup(from: markup)
         }
     }
 
@@ -135,6 +170,106 @@ struct CompanionAnimationClip {
         return frame
     }
 
+    private static func goldenKingRestingMarkup(from markup: String) -> String {
+        var frame = markup
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-thinking-hand",
+            attributeName: "transform",
+            value: "translate(10 15)"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-thought-glint",
+            attributeName: "opacity",
+            value: "0"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-portal",
+            attributeName: "opacity",
+            value: "0"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-sword",
+            attributeName: "opacity",
+            value: "0"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-flare",
+            attributeName: "opacity",
+            value: "0"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-sparks",
+            attributeName: "opacity",
+            value: "0"
+        )
+        return frame
+    }
+
+    private static func goldenKingThinkingMarkup(from markup: String) -> String {
+        var frame = goldenKingRestingMarkup(from: markup)
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-thinking-hand",
+            attributeName: "transform",
+            value: "translate(28 -36)"
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-thought-glint",
+            attributeName: "opacity",
+            value: "1"
+        )
+        return frame
+    }
+
+    private static func goldenKingTypingMarkup(
+        from markup: String,
+        gateOpacity: String,
+        swordOpacity: String,
+        swordTransform: String,
+        flareOpacity: String,
+        sparkOpacity: String
+    ) -> String {
+        var frame = goldenKingRestingMarkup(from: markup)
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-portal",
+            attributeName: "opacity",
+            value: gateOpacity
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-sword",
+            attributeName: "opacity",
+            value: swordOpacity
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-sword",
+            attributeName: "transform",
+            value: swordTransform
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-flare",
+            attributeName: "opacity",
+            value: flareOpacity
+        )
+        frame = setGroupAttribute(
+            in: frame,
+            className: "golden-gate-sparks",
+            attributeName: "opacity",
+            value: sparkOpacity
+        )
+        return frame
+    }
+
     private static func typingLayerAnimation() -> CAKeyframeAnimation {
         let animation = CAKeyframeAnimation(keyPath: "transform")
         animation.values = [
@@ -148,6 +283,24 @@ struct CompanionAnimationClip {
         animation.timingFunctions = [
             CAMediaTimingFunction(controlPoints: 0.18, 0.9, 0.28, 1),
             CAMediaTimingFunction(controlPoints: 0.22, 0.84, 0.26, 1),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+        return animation
+    }
+
+    private static func goldenKingTypingLayerAnimation() -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        animation.values = [
+            transform(y: 0, rotation: 0, scaleY: 1),
+            transform(y: -4, rotation: -1, scaleY: 1.01),
+            transform(y: -7, rotation: 2, scaleY: 1),
+            transform(y: 0, rotation: 0, scaleY: 1)
+        ]
+        animation.keyTimes = [0, 0.26, 0.58, 1]
+        animation.duration = 0.30
+        animation.timingFunctions = [
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(controlPoints: 0.18, 0.9, 0.28, 1),
             CAMediaTimingFunction(name: .easeOut)
         ]
         return animation

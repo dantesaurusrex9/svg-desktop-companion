@@ -25,6 +25,7 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
     case idleOnly
     case wholeObjectReaction
     case legoSmash
+    case goldenKingOfUwu
 
     var title: String {
         switch self {
@@ -34,7 +35,13 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
             "Whole Object"
         case .legoSmash:
             "LEGO Smash"
+        case .goldenKingOfUwu:
+            "Golden King of Uwu"
         }
+    }
+
+    static var importableCases: [CompanionAnimationPreset] {
+        [.idleOnly, .wholeObjectReaction, .legoSmash]
     }
 }
 

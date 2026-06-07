@@ -44,6 +44,29 @@ struct CompanionPackageTests {
     }
 
     @Test
+    func testPackageSpecificAnimationPresetsAreNotRawSVGImportOptions() {
+        #expect(CompanionAnimationPreset.importableCases == [.idleOnly, .wholeObjectReaction, .legoSmash])
+        #expect(!CompanionAnimationPreset.importableCases.contains(.goldenKingOfUwu))
+    }
+
+    @Test
+    func testBundledGoldenKingPackageLoads() throws {
+        let packageFolderURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/DesktopCompanion/Resources/Companions/golden-king-of-uwu", isDirectory: true)
+        let package = try CompanionPackageLoader.loadPackage(from: packageFolderURL)
+        let markup = try CompanionAsset.safeSVGMarkup(from: package.svgURL)
+
+        #expect(package.displayName == "The Golden King of Uwu")
+        #expect(package.speechAnchor == NSPoint(x: 128, y: 76))
+        #expect(package.animationPreset == .goldenKingOfUwu)
+        #expect(CompanionAsset.isUsableCompanionSVG(markup))
+        #expect(NSImage(data: Data(markup.utf8)) != nil)
+    }
+
+    @Test
     func testCompanionPackageRejectsInvalidSVGBounds() throws {
         #expect(throws: CompanionPackageError.invalidManifest) {
             try makeCompanionPackage(

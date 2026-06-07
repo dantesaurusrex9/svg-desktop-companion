@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "golden-king-of-uwu",
+  "displayName": "The Golden King of Uwu",
+  "companionSVG": "companion.svg",
+  "speechAnchor": { "x": 128, "y": 76 },
+  "bubblePlacement": "automatic",
+  "animationPreset": "goldenKingOfUwu"
+}
