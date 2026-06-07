@@ -44,7 +44,7 @@ Custom app bundles use `APP_NAME` as their Application Support folder by default
 - Hover over the companion to reveal the quit button.
 - Drag while hovering to move it.
 - Use the library row preview buttons, or right-click and choose `Preview Animation`, to preview typing or thinking animations.
-- Right-click and choose `Conversate` to ask a general question through the local Codex CLI.
+- Right-click and choose `Conversate` to ask a general question through the local assistant CLI.
 - Drag or resize the transparent conversation text overlay to adjust its position and preferred size for that companion.
 - Right-click and choose `Overlay Theme` or `Reload Overlay Theme` to change the conversation overlay metrics.
 - Right-click and choose `Layer` to switch between `Desktop`, `Floating`, and `Always On Top`.
@@ -53,7 +53,9 @@ Custom app bundles use `APP_NAME` as their Application Support folder by default
 
 ## Conversate
 
-The companion can open a transparent conversation overlay and send general questions to the local `codex` CLI. It streams the assistant response into the overlay as text arrives, expands the text area up to the safe visible screen bounds, and plays the thinking animation while the request is running. It runs `codex exec` in an isolated app-support folder with a read-only sandbox, so it is intended for casual answers rather than editing this repository.
+The companion can open a transparent conversation overlay and send general questions to a local assistant CLI. Codex is the bundled provider today, with the execution layer kept provider-neutral so Claude or other local CLIs can be added later without replacing the overlay UI. The overlay streams the assistant response as text arrives, expands the text area up to the safe visible screen bounds, and plays the thinking animation while the request is running.
+
+The Codex provider starts a resumable `codex exec` session in an isolated app-support folder with a read-only sandbox. Follow-up messages resume that session by id and send only the new user message. Use the refresh button in the overlay to start a new conversation.
 
 The app looks for `codex` at `~/.local/bin/codex`, `/opt/homebrew/bin/codex`, `/usr/local/bin/codex`, and then the app process `PATH`.
 

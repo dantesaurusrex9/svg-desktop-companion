@@ -184,7 +184,7 @@ struct DesktopCompanionAppTests {
         let submitted = try submittedConversationController()
 
         #expect(submitted.recorder.values == [true])
-        submitted.runner.complete(.success("Done"))
+        submitted.runner.completeSuccess(answer: "Done")
         #expect(submitted.recorder.values == [true, false])
     }
 
@@ -207,6 +207,127 @@ struct DesktopCompanionAppTests {
         submitted.controller.closeBubble()
         #expect(submitted.runner.didCancel)
         #expect(submitted.recorder.values == [true, false])
+    }
+
+    @MainActor
+    @Test
+    func testConversationResumesWithReturnedAssistantSession() throws {
+        let runner = FakeAssistantConversationRunner()
+        let controller = ConversationBubbleWindowController(runner: runner)
+
+        try submitQuestion("What is Go?", in: controller)
+        #expect(runner.requests == [.init(question: "What is Go?", session: nil)])
+
+        runner.completeSuccess(answer: "Go is a programming language.", sessionID: "session-1")
+        try submitQuestion("What did I ask?", in: controller)
+
+        #expect(runner.requests == [
+            .init(question: "What is Go?", session: nil),
+            .init(
+                question: "What did I ask?",
+                session: AssistantSession(providerID: "codex", rawSessionID: "session-1")
+            )
+        ])
+    }
+
+    @MainActor
+    @Test
+    func testNewConversationClearsHistoryAndStartsFreshSession() throws {
+        let runner = FakeAssistantConversationRunner()
+        let controller = ConversationBubbleWindowController(runner: runner)
+
+        try submitQuestion("What is Go?", in: controller)
+        runner.completeSuccess(answer: "Go is a programming language.", sessionID: "session-1")
+
+        let newButton = try #require(newConversationButton(in: controller.window?.contentView))
+        newButton.performClick(nil)
+
+        #expect(conversationTranscriptText(in: controller).contains("Ask me anything."))
+        #expect(!conversationTranscriptText(in: controller).contains("What is Go?"))
+
+        try submitQuestion("Fresh question?", in: controller)
+        #expect(runner.requests.last == .init(question: "Fresh question?", session: nil))
+    }
+
+    @MainActor
+    @Test
+    func testNewConversationIgnoresLateCompletionAfterCancel() throws {
+        let runner = FakeAssistantConversationRunner()
+        let controller = ConversationBubbleWindowController(runner: runner)
+
+        try submitQuestion("Keep this?", in: controller)
+        let newButton = try #require(newConversationButton(in: controller.window?.contentView))
+        newButton.performClick(nil)
+        runner.completeSuccess(answer: "Late answer", sessionID: "session-1")
+
+        let transcript = conversationTranscriptText(in: controller)
+        #expect(runner.didCancel)
+        #expect(transcript.contains("Ask me anything."))
+        #expect(!transcript.contains("Keep this?"))
+        #expect(!transcript.contains("Late answer"))
+    }
+
+    @MainActor
+    @Test
+    func testConversationInputCanBeClickedWhenLongTranscriptIsScrolledUp() throws {
+        let runner = FakeAssistantConversationRunner()
+        let controller = ConversationBubbleWindowController(
+            package: testPackage(id: "conversation-input-smoke"),
+            runner: runner
+        )
+        controller.show(
+            anchoredAt: NSPoint(x: 330, y: 210),
+            companionFrame: testCompanionFrame(),
+            level: .floating
+        )
+        controller.window?.orderOut(nil)
+        defer {
+            controller.closeBubble()
+            controller.close()
+        }
+
+        let longAnswer = Array(repeating: "This answer is long enough to make the transcript overflow.", count: 10)
+            .joined(separator: " ")
+        for index in 0..<6 {
+            try submitQuestion("Question \(index)?", in: controller)
+            runner.completeSuccess(answer: longAnswer, sessionID: "session-\(index)")
+        }
+
+        let contentView = try #require(controller.window?.contentView)
+        contentView.layoutSubtreeIfNeeded()
+        let scrollView = try #require(descendantViews(ofType: NSScrollView.self, in: contentView).first)
+        let inputField = try #require(firstEditableTextField(in: contentView))
+        let inputContainer = try #require(inputField.superview)
+        let documentHeight = try #require(scrollView.documentView?.frame.height)
+        let scrollTop = NSPoint(x: 0, y: 0)
+        let scrollBottomY = documentHeight - scrollView.contentView.bounds.height
+
+        #expect(scrollBottomY > 0)
+        scrollView.contentView.scroll(to: scrollTop)
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+        controller.window?.makeFirstResponder(nil)
+
+        let fieldHitView = try hitView(at: inputField)
+        #expect(fieldHitView === inputField)
+        #expect(inputField.acceptsFirstMouse(for: nil))
+        #expect(abs(scrollView.contentView.bounds.origin.y - scrollTop.y) < 0.001)
+
+        controller.window?.makeFirstResponder(nil)
+        let containerHitView = try clickView(
+            inputContainer,
+            at: NSPoint(x: 4, y: inputContainer.bounds.midY)
+        )
+        #expect(containerHitView === inputContainer)
+        #expect(isConversationInputFocused(inputField))
+        #expect(abs(scrollView.contentView.bounds.origin.y - scrollTop.y) < 0.001)
+
+        inputField.stringValue = "Can I ask while scrolled up?"
+        let action = try #require(inputField.action)
+        #expect(NSApp.sendAction(action, to: inputField.target, from: inputField))
+        #expect(runner.requests.last == .init(
+            question: "Can I ask while scrolled up?",
+            session: AssistantSession(providerID: "codex", rawSessionID: "session-5")
+        ))
     }
 
     @MainActor

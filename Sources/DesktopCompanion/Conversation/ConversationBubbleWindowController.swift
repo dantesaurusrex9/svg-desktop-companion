@@ -2,14 +2,15 @@ import AppKit
 import QuartzCore
 
 final class ConversationBubbleWindowController: NSWindowController, NSWindowDelegate {
-    private let runner: CodexConversationRunning
+    private let runner: AssistantConversationRunning
     private let rootView = NSView()
     private let hoverView = NSView()
     private let bubbleView = ConversationBubbleBodyView()
     private let scrollView = NSScrollView()
     private let transcriptView = ConversationTranscriptView()
-    private let inputContainerView = NSView()
-    private let inputField = NSTextField()
+    private let inputField = ConversationInputTextField()
+    private lazy var inputContainerView = ConversationInputContainerView(inputField: inputField)
+    private let newConversationButton = NSButton()
     private let closeButton = NSButton()
     private let dragHandleView = ConversationDragHandleView()
     private let resizeGripView = ConversationResizeGripView()
@@ -27,10 +28,12 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
     private var resizeStartScreenPoint: NSPoint?
     private var resizeStartBodySize: NSSize?
     private var resizeStartBodyFrame: NSRect?
-    private var history: [CodexConversationTurn] = []
+    private var history: [AssistantConversationTurn] = []
+    private var activeSession: AssistantSession?
     private var pendingQuestion: String?
     private var streamingAnswer: String?
     private var isRunning = false
+    private var requestGeneration = 0
     private let hoverAnimationKey = "desktopCompanionConversationHover"
     var onBodySizeChanged: ((NSSize) -> Void)?
     var onBodyOffsetChanged: ((NSPoint?) -> Void)?
@@ -41,7 +44,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         bubblePlacement: CompanionBubblePlacement = .automatic,
         preferredBodySize: NSSize? = nil,
         bodyOffset: NSPoint? = nil,
-        runner: CodexConversationRunning = CodexConversationRunner()
+        runner: AssistantConversationRunning = AssistantConversationRunner()
     ) {
         self.package = package
         self.bubblePlacement = bubblePlacement
@@ -90,7 +93,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         startHoverAnimation()
-        inputField.becomeFirstResponder()
+        focusInputField()
     }
 
     func move(anchoredAt mouthScreenPoint: NSPoint, companionFrame: NSRect) {
@@ -195,6 +198,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         transcriptView.translatesAutoresizingMaskIntoConstraints = true
         inputContainerView.translatesAutoresizingMaskIntoConstraints = false
         inputField.translatesAutoresizingMaskIntoConstraints = false
+        newConversationButton.translatesAutoresizingMaskIntoConstraints = false
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         dragHandleView.translatesAutoresizingMaskIntoConstraints = false
         resizeGripView.translatesAutoresizingMaskIntoConstraints = false
@@ -247,6 +251,17 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         inputField.cell?.wraps = false
         inputField.cell?.isScrollable = true
 
+        newConversationButton.isBordered = false
+        newConversationButton.image = NSImage(
+            systemSymbolName: "arrow.clockwise.circle.fill",
+            accessibilityDescription: "New conversation"
+        )
+        newConversationButton.imageScaling = .scaleProportionallyUpOrDown
+        newConversationButton.contentTintColor = NSColor.white.withAlphaComponent(0.62)
+        newConversationButton.toolTip = "New conversation"
+        newConversationButton.target = self
+        newConversationButton.action = #selector(newConversationRequested)
+
         closeButton.isBordered = false
         closeButton.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "Close")
         closeButton.imageScaling = .scaleProportionallyUpOrDown
@@ -289,6 +304,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         bubbleView.addSubview(inputContainerView)
         inputContainerView.addSubview(inputField)
         bubbleView.addSubview(dragHandleView)
+        bubbleView.addSubview(newConversationButton)
         bubbleView.addSubview(closeButton)
         bubbleView.addSubview(resizeGripView)
         window.contentView = rootView
@@ -303,6 +319,11 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
             closeButton.trailingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: -28),
             closeButton.widthAnchor.constraint(equalToConstant: 22),
             closeButton.heightAnchor.constraint(equalToConstant: 22),
+
+            newConversationButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+            newConversationButton.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -8),
+            newConversationButton.widthAnchor.constraint(equalToConstant: 22),
+            newConversationButton.heightAnchor.constraint(equalToConstant: 22),
 
             dragHandleView.centerXAnchor.constraint(equalTo: bubbleView.centerXAnchor),
             dragHandleView.topAnchor.constraint(equalTo: bubbleView.topAnchor, constant: 6),
@@ -336,8 +357,14 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         inputField.isEnabled = false
         renderTranscript(status: "Thinking...")
 
-        runner.run(question: question, history: history) { [weak self] streamedText in
+        requestGeneration += 1
+        let generation = requestGeneration
+        let session = activeSession
+        runner.run(question: question, session: session) { [weak self] streamedText in
             guard let self else {
+                return
+            }
+            guard self.requestGeneration == generation else {
                 return
             }
 
@@ -347,15 +374,19 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
             guard let self else {
                 return
             }
+            guard self.requestGeneration == generation else {
+                return
+            }
 
             self.setRunning(false)
             self.inputField.isEnabled = true
-            self.inputField.becomeFirstResponder()
+            self.focusInputField()
 
             switch result {
-            case .success(let answer):
+            case .success(let result):
+                self.activeSession = result.session
                 if let pendingQuestion = self.pendingQuestion {
-                    self.history.append(CodexConversationTurn(question: pendingQuestion, answer: answer))
+                    self.history.append(AssistantConversationTurn(question: pendingQuestion, answer: result.answer))
                 }
                 self.pendingQuestion = nil
                 self.streamingAnswer = nil
@@ -367,6 +398,20 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         }
     }
 
+    @objc private func newConversationRequested() {
+        requestGeneration += 1
+        runner.cancel()
+        history.removeAll()
+        activeSession = nil
+        pendingQuestion = nil
+        streamingAnswer = nil
+        inputField.stringValue = ""
+        inputField.isEnabled = true
+        setRunning(false)
+        renderTranscript()
+        focusInputField()
+    }
+
     private func setRunning(_ isRunning: Bool) {
         guard self.isRunning != isRunning else {
             return
@@ -374,6 +419,14 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
 
         self.isRunning = isRunning
         onRunningStateChanged?(isRunning)
+    }
+
+    private func focusInputField() {
+        guard inputField.isEnabled else {
+            return
+        }
+
+        window?.makeFirstResponder(inputField)
     }
 
     @objc private func closeRequested() {
@@ -666,6 +719,50 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
 
     private func stopHoverAnimation() {
         hoverView.layer?.removeAnimation(forKey: hoverAnimationKey)
+    }
+}
+
+private final class ConversationInputContainerView: NSView {
+    private weak var inputField: NSTextField?
+
+    init(inputField: NSTextField) {
+        self.inputField = inputField
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        focusInputField()
+    }
+
+    private func focusInputField() {
+        guard let inputField,
+              inputField.isEnabled else {
+            return
+        }
+
+        window?.makeFirstResponder(inputField)
+    }
+}
+
+private final class ConversationInputTextField: NSTextField {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if isEnabled {
+            window?.makeFirstResponder(self)
+        }
+
+        super.mouseDown(with: event)
     }
 }
 

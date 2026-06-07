@@ -7,7 +7,7 @@ struct ConversationTranscriptTests {
     func testConversationTranscriptItemsUseChatRowsWithoutSpeakerLabels() {
         let model = ConversationTranscriptViewModel(
             history: [
-                CodexConversationTurn(question: "tell me golang is?", answer: "Go is a programming language.")
+                AssistantConversationTurn(question: "tell me golang is?", answer: "Go is a programming language.")
             ],
             pendingQuestion: "What is concurrency?",
             streamingAnswer: nil,

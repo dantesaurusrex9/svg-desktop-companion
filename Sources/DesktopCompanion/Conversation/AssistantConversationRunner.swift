@@ -1,12 +1,12 @@
 import Foundation
 
-enum CodexConversationError: Error, Equatable {
+enum AssistantConversationError: Error, Equatable {
     case alreadyRunning
-    case codexNotFound
-    case inputTooLong
+    case assistantNotFound
     case launchFailed(String)
     case failed(Int32, String)
     case missingResponse
+    case missingSession
     case timedOut
     case cancelled
 
@@ -14,16 +14,16 @@ enum CodexConversationError: Error, Equatable {
         switch self {
         case .alreadyRunning:
             "Assistant is already thinking."
-        case .codexNotFound:
-            "Could not find the assistant CLI. Install it or make sure it is at ~/.local/bin/codex."
-        case .inputTooLong:
-            "That question is too long for the desktop overlay."
+        case .assistantNotFound:
+            "Could not find the assistant CLI. Install it or make sure it is available on PATH."
         case .launchFailed(let message):
             "Could not start assistant: \(message)"
         case .failed(_, let message):
             message.isEmpty ? "Assistant exited without an answer." : message
         case .missingResponse:
             "Assistant finished without an answer."
+        case .missingSession:
+            "Assistant started without a resumable conversation session."
         case .timedOut:
             "Assistant took too long to answer."
         case .cancelled:
@@ -33,79 +33,75 @@ enum CodexConversationError: Error, Equatable {
 }
 
 @MainActor
-protocol CodexConversationRunning: AnyObject {
+protocol AssistantConversationRunning: AnyObject {
     func run(
         question: String,
-        history: [CodexConversationTurn],
+        session: AssistantSession?,
         streamUpdate: ((String) -> Void)?,
-        completion: @escaping (Result<String, CodexConversationError>) -> Void
+        completion: @escaping (Result<AssistantConversationResult, AssistantConversationError>) -> Void
     )
     func cancel()
 }
 
 @MainActor
-final class CodexConversationRunner: CodexConversationRunning {
-    private let locator: CodexExecutableLocator
+final class AssistantConversationRunner: AssistantConversationRunning {
+    private let provider: any AssistantProvider
     private let fileManager: FileManager
     private var process: Process?
-    private var completion: ((Result<String, CodexConversationError>) -> Void)?
+    private var completion: ((Result<AssistantConversationResult, AssistantConversationError>) -> Void)?
     private var streamUpdate: ((String) -> Void)?
-    private var streamParser = CodexConversationStreamParser()
+    private var streamParser: AssistantStreamParsing?
     private var latestStreamText = ""
+    private var activeOperation: AssistantConversationOperation?
+    private var activeSession: AssistantSession?
     private var outputReadHandle: FileHandle?
+    private var outputBuffer: AssistantProcessOutputBuffer?
     private var timeoutTimer: Timer?
     private var didCancel = false
     private var didTimeOut = false
     private let timeout: TimeInterval = 120
 
     init(
-        locator: CodexExecutableLocator = CodexExecutableLocator(),
+        provider: any AssistantProvider = AssistantProviderRegistry.defaultProvider(),
         fileManager: FileManager = .default
     ) {
-        self.locator = locator
+        self.provider = provider
         self.fileManager = fileManager
     }
 
     func run(
         question: String,
-        history: [CodexConversationTurn],
+        session: AssistantSession?,
         streamUpdate: ((String) -> Void)? = nil,
-        completion: @escaping (Result<String, CodexConversationError>) -> Void
+        completion: @escaping (Result<AssistantConversationResult, AssistantConversationError>) -> Void
     ) {
         guard process == nil else {
             completion(.failure(.alreadyRunning))
             return
         }
 
-        let prompt: String
-        do {
-            prompt = try CodexConversationCommand.validatedPrompt(question: question, history: history)
-        } catch CodexConversationError.inputTooLong {
-            completion(.failure(.inputTooLong))
-            return
-        } catch {
-            completion(.failure(.inputTooLong))
-            return
-        }
-
-        guard let executablePath = locator.locate() else {
-            AppLogger.conversation.error("Codex CLI executable not found")
-            completion(.failure(.codexNotFound))
+        guard let executablePath = provider.executablePath() else {
+            AppLogger.conversation.error("Assistant CLI executable not found provider_id=\(self.provider.id, privacy: .public)")
+            completion(.failure(.assistantNotFound))
             return
         }
 
         do {
             let workspaceURL = try conversationWorkspaceURL()
             let outputURL = fileManager.temporaryDirectory
-                .appendingPathComponent("desktop-companion-codex-\(UUID().uuidString).txt")
+                .appendingPathComponent("desktop-companion-\(provider.id)-\(UUID().uuidString).txt")
+            let request = provider.makeRequest(
+                executablePath: executablePath,
+                question: question,
+                session: session,
+                workingDirectory: workspaceURL,
+                outputFile: outputURL
+            )
 
             let process = Process()
-            process.executableURL = URL(fileURLWithPath: executablePath)
-            process.arguments = CodexConversationCommand.arguments(
-                workingDirectory: workspaceURL.path,
-                outputFile: outputURL.path
-            )
-            process.currentDirectoryURL = workspaceURL
+            process.executableURL = URL(fileURLWithPath: request.executablePath)
+            process.arguments = request.arguments
+            process.currentDirectoryURL = request.currentDirectoryURL
 
             let inputPipe = Pipe()
             let outputPipe = Pipe()
@@ -115,11 +111,13 @@ final class CodexConversationRunner: CodexConversationRunning {
             process.standardOutput = outputPipe
 
             let startedAt = Date()
+            let outputBuffer = AssistantProcessOutputBuffer()
             process.terminationHandler = { [weak self] terminatedProcess in
                 let errorText = String(
                     data: errorPipe.fileHandleForReading.readDataToEndOfFile(),
                     encoding: .utf8
                 ) ?? ""
+                outputBuffer.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
                 let outputText = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
                 try? FileManager.default.removeItem(at: outputURL)
 
@@ -136,9 +134,12 @@ final class CodexConversationRunner: CodexConversationRunning {
             self.process = process
             self.completion = completion
             self.streamUpdate = streamUpdate
-            streamParser = CodexConversationStreamParser()
+            streamParser = provider.makeStreamParser()
             latestStreamText = ""
+            activeOperation = request.operation
+            activeSession = session
             outputReadHandle = outputPipe.fileHandleForReading
+            self.outputBuffer = outputBuffer
             didCancel = false
             didTimeOut = false
             outputPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -147,8 +148,9 @@ final class CodexConversationRunner: CodexConversationRunning {
                     return
                 }
 
+                outputBuffer.append(data)
                 Task { @MainActor [weak self] in
-                    self?.consumeStreamData(data)
+                    self?.consumeBufferedStreamData()
                 }
             }
             try process.run()
@@ -158,7 +160,7 @@ final class CodexConversationRunner: CodexConversationRunning {
                 }
             }
 
-            let promptData = Data(prompt.utf8)
+            let promptData = Data(request.prompt.utf8)
             DispatchQueue.global(qos: .userInitiated).async {
                 inputPipe.fileHandleForWriting.write(promptData)
                 inputPipe.fileHandleForWriting.closeFile()
@@ -167,20 +169,37 @@ final class CodexConversationRunner: CodexConversationRunning {
             self.process = nil
             self.completion = nil
             self.streamUpdate = nil
+            self.streamParser = nil
+            self.activeOperation = nil
+            self.activeSession = nil
             outputReadHandle?.readabilityHandler = nil
             outputReadHandle = nil
-            AppLogger.conversation.error("Codex launch failed: \(error.localizedDescription, privacy: .public)")
+            outputBuffer = nil
+            AppLogger.conversation.error("Assistant launch failed provider_id=\(self.provider.id, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
             completion(.failure(.launchFailed(error.localizedDescription)))
         }
     }
 
     func cancel() {
-        didCancel = true
+        guard let process else {
+            return
+        }
+
         timeoutTimer?.invalidate()
         timeoutTimer = nil
         outputReadHandle?.readabilityHandler = nil
         outputReadHandle = nil
-        process?.terminate()
+        outputBuffer = nil
+        streamParser = nil
+        activeOperation = nil
+        activeSession = nil
+        self.process = nil
+        let completion = completion
+        self.completion = nil
+        streamUpdate = nil
+
+        process.terminate()
+        completion?(.failure(.cancelled))
     }
 
     private func finish(
@@ -197,7 +216,11 @@ final class CodexConversationRunner: CodexConversationRunning {
         timeoutTimer = nil
         outputReadHandle?.readabilityHandler = nil
         outputReadHandle = nil
-        if let streamedText = streamParser.finish(), !streamedText.isEmpty {
+        let parser = streamParser
+        let operation = activeOperation ?? .start
+        let priorSession = activeSession
+        consumeBufferedStreamData()
+        if let streamedText = parser?.finish(), !streamedText.isEmpty {
             latestStreamText = streamedText
             streamUpdate?(streamedText)
         }
@@ -205,44 +228,63 @@ final class CodexConversationRunner: CodexConversationRunning {
         let completion = completion
         self.completion = nil
         streamUpdate = nil
+        streamParser = nil
+        activeOperation = nil
+        activeSession = nil
+        outputBuffer = nil
 
         let durationMs = Int(Date().timeIntervalSince(startedAt) * 1000)
         if didCancel {
-            AppLogger.conversation.info("Codex request cancelled duration_ms=\(durationMs)")
+            AppLogger.conversation.info("Assistant request cancelled provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.cancelled))
             return
         }
 
         if didTimeOut {
-            AppLogger.conversation.error("Codex request timed out duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant request timed out provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.timedOut))
             return
         }
 
         guard terminatedProcess.terminationStatus == 0 else {
-            AppLogger.conversation.error("Codex request failed status=\(terminatedProcess.terminationStatus) duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant request failed provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) status=\(terminatedProcess.terminationStatus) duration_ms=\(durationMs)")
             completion?(.failure(.failed(terminatedProcess.terminationStatus, sanitizedError(errorText))))
             return
         }
 
-        let responseText = CodexConversationCommand.parsedResponse(from: outputText)
-            ?? CodexConversationCommand.parsedResponse(from: latestStreamText)
+        let responseText = provider.parsedResponse(outputText: outputText, streamedText: latestStreamText)
         guard let response = responseText else {
-            AppLogger.conversation.error("Codex response file was empty duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant response file was empty provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.missingResponse))
             return
         }
 
-        AppLogger.conversation.info("Codex request succeeded duration_ms=\(durationMs)")
-        completion?(.success(response))
-    }
-
-    private func consumeStreamData(_ data: Data) {
-        guard process != nil, !didCancel, !didTimeOut else {
+        let rawSessionID = parser?.sessionID ?? (operation == .resume ? priorSession?.rawSessionID : nil)
+        guard let rawSessionID, !rawSessionID.isEmpty else {
+            AppLogger.conversation.error("Assistant session missing provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+            completion?(.failure(.missingSession))
             return
         }
 
-        if let streamedText = streamParser.consume(data), !streamedText.isEmpty {
+        AppLogger.conversation.info("Assistant request succeeded provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+        completion?(.success(AssistantConversationResult(
+            answer: response,
+            session: AssistantSession(providerID: provider.id, rawSessionID: rawSessionID)
+        )))
+    }
+
+    private func consumeBufferedStreamData() {
+        guard process != nil, !didCancel, !didTimeOut else {
+            _ = outputBuffer?.drain()
+            return
+        }
+
+        let data = outputBuffer?.drain() ?? Data()
+        guard !data.isEmpty else {
+            return
+        }
+
+        if let streamedText = streamParser?.consume(data), !streamedText.isEmpty {
             latestStreamText = streamedText
             streamUpdate?(streamedText)
         }
@@ -263,7 +305,8 @@ final class CodexConversationRunner: CodexConversationRunning {
             create: true
         )
         let workspaceURL = appSupport
-            .appendingPathComponent("CodexConversation", isDirectory: true)
+            .appendingPathComponent("AssistantConversation", isDirectory: true)
+            .appendingPathComponent(provider.id, isDirectory: true)
 
         try fileManager.createDirectory(at: workspaceURL, withIntermediateDirectories: true)
         return workspaceURL
@@ -276,5 +319,31 @@ final class CodexConversationRunner: CodexConversationRunning {
         }
 
         return String(trimmed.prefix(600))
+    }
+}
+
+private final class AssistantProcessOutputBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var data = Data()
+
+    func append(_ newData: Data) {
+        guard !newData.isEmpty else {
+            return
+        }
+
+        lock.lock()
+        data.append(newData)
+        lock.unlock()
+    }
+
+    func drain() -> Data {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+
+        let drainedData = data
+        data.removeAll()
+        return drainedData
     }
 }

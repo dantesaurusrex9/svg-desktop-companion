@@ -1,19 +1,114 @@
 import Foundation
 
-struct CodexConversationTurn: Equatable {
+struct AssistantConversationTurn: Equatable {
     let question: String
     let answer: String
 }
 
-enum CodexConversationCommand {
-    static let maxQuestionCharacterCount = 2_000
-    static let maxHistoryTurnCount = 8
-    static let maxPromptCharacterCount = 12_000
+struct AssistantSession: Equatable {
+    let providerID: String
+    let rawSessionID: String
+}
 
-    static func arguments(workingDirectory: String, outputFile: String) -> [String] {
+struct AssistantConversationResult: Equatable {
+    let answer: String
+    let session: AssistantSession
+}
+
+enum AssistantConversationOperation: String {
+    case start
+    case resume
+}
+
+struct AssistantProviderRequest {
+    let executablePath: String
+    let arguments: [String]
+    let currentDirectoryURL: URL
+    let prompt: String
+    let operation: AssistantConversationOperation
+}
+
+protocol AssistantStreamParsing: AnyObject {
+    var streamedText: String { get }
+    var sessionID: String? { get }
+
+    func consume(_ data: Data) -> String?
+    func finish() -> String?
+}
+
+protocol AssistantProvider {
+    var id: String { get }
+    var displayName: String { get }
+
+    func executablePath() -> String?
+    func makeRequest(
+        executablePath: String,
+        question: String,
+        session: AssistantSession?,
+        workingDirectory: URL,
+        outputFile: URL
+    ) -> AssistantProviderRequest
+    func makeStreamParser() -> AssistantStreamParsing
+    func parsedResponse(outputText: String, streamedText: String) -> String?
+}
+
+enum AssistantProviderRegistry {
+    static func defaultProvider() -> any AssistantProvider {
+        CodexAssistantProvider()
+    }
+}
+
+struct CodexAssistantProvider: AssistantProvider {
+    let id = "codex"
+    let displayName = "Codex"
+
+    private let locator: CodexExecutableLocator
+
+    init(locator: CodexExecutableLocator = CodexExecutableLocator()) {
+        self.locator = locator
+    }
+
+    func executablePath() -> String? {
+        locator.locate()
+    }
+
+    func makeRequest(
+        executablePath: String,
+        question: String,
+        session: AssistantSession?,
+        workingDirectory: URL,
+        outputFile: URL
+    ) -> AssistantProviderRequest {
+        if let session, session.providerID == id, !session.rawSessionID.isEmpty {
+            return AssistantProviderRequest(
+                executablePath: executablePath,
+                arguments: resumeArguments(sessionID: session.rawSessionID, outputFile: outputFile.path),
+                currentDirectoryURL: workingDirectory,
+                prompt: question,
+                operation: .resume
+            )
+        }
+
+        return AssistantProviderRequest(
+            executablePath: executablePath,
+            arguments: startArguments(workingDirectory: workingDirectory.path, outputFile: outputFile.path),
+            currentDirectoryURL: workingDirectory,
+            prompt: initialPrompt(question: question),
+            operation: .start
+        )
+    }
+
+    func makeStreamParser() -> AssistantStreamParsing {
+        CodexAssistantStreamParser()
+    }
+
+    func parsedResponse(outputText: String, streamedText: String) -> String? {
+        parsedResponse(from: outputText) ?? parsedResponse(from: streamedText)
+    }
+
+    func startArguments(workingDirectory: String, outputFile: String) -> [String] {
         [
             "exec",
-            "--ephemeral",
             "--skip-git-repo-check",
             "--sandbox", "read-only",
             "--cd", workingDirectory,
@@ -24,61 +119,42 @@ enum CodexConversationCommand {
         ]
     }
 
-    static func validatedPrompt(question: String, history: [CodexConversationTurn]) throws -> String {
-        guard question.count <= maxQuestionCharacterCount else {
-            throw CodexConversationError.inputTooLong
-        }
-
-        let prompt = prompt(question: question, history: boundedHistory(history))
-        guard prompt.count <= maxPromptCharacterCount else {
-            throw CodexConversationError.inputTooLong
-        }
-
-        return prompt
+    func resumeArguments(sessionID: String, outputFile: String) -> [String] {
+        [
+            "exec",
+            "resume",
+            "--skip-git-repo-check",
+            "--output-last-message", outputFile,
+            "--json",
+            sessionID,
+            "-"
+        ]
     }
 
-    static func prompt(question: String, history: [CodexConversationTurn]) -> String {
-        var sections = [
+    func initialPrompt(question: String) -> String {
+        [
             "You are answering from a small transparent macOS desktop companion overlay.",
             "Answer the user's general question directly and concisely.",
-            "Do not inspect, modify, or rely on local files."
-        ]
-
-        if !history.isEmpty {
-            sections.append("Conversation so far:")
-            sections.append(history.map { turn in
-                """
-                User: \(turn.question)
-                Assistant: \(turn.answer)
-                """
-            }.joined(separator: "\n\n"))
-        }
-
-        sections.append(
+            "Do not inspect, modify, or rely on local files.",
             """
             User: \(question)
             Assistant:
             """
-        )
-
-        return sections.joined(separator: "\n\n")
+        ].joined(separator: "\n\n")
     }
 
-    static func boundedHistory(_ history: [CodexConversationTurn]) -> [CodexConversationTurn] {
-        Array(history.suffix(maxHistoryTurnCount))
-    }
-
-    static func parsedResponse(from contents: String) -> String? {
+    func parsedResponse(from contents: String) -> String? {
         let trimmed = contents.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 }
 
-struct CodexConversationStreamParser {
+final class CodexAssistantStreamParser: AssistantStreamParsing {
     private var lineBuffer = Data()
     private(set) var streamedText = ""
+    private(set) var sessionID: String?
 
-    mutating func consume(_ data: Data) -> String? {
+    func consume(_ data: Data) -> String? {
         guard !data.isEmpty else {
             return nil
         }
@@ -94,13 +170,13 @@ struct CodexConversationStreamParser {
         return didUpdate ? streamedText : nil
     }
 
-    mutating func finish() -> String? {
+    func finish() -> String? {
         let lineData = lineBuffer
         lineBuffer.removeAll()
         return processLine(lineData) ? streamedText : nil
     }
 
-    private mutating func processLine(_ data: Data) -> Bool {
+    private func processLine(_ data: Data) -> Bool {
         guard let line = String(data: data, encoding: .utf8) else {
             return false
         }
@@ -113,6 +189,10 @@ struct CodexConversationStreamParser {
         guard let data = trimmed.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) else {
             return false
+        }
+
+        if let sessionID = Self.sessionID(in: json), !sessionID.isEmpty {
+            self.sessionID = sessionID
         }
 
         if let delta = Self.outputTextDelta(in: json), !delta.isEmpty {
@@ -128,6 +208,24 @@ struct CodexConversationStreamParser {
         }
 
         return false
+    }
+
+    private static func sessionID(in json: Any) -> String? {
+        guard let dictionary = json as? [String: Any] else {
+            return nil
+        }
+
+        switch eventType(in: dictionary) {
+        case "thread.started":
+            return dictionary["thread_id"] as? String
+        case "session_meta":
+            guard let payload = dictionary["payload"] as? [String: Any] else {
+                return nil
+            }
+            return payload["id"] as? String
+        default:
+            return nil
+        }
     }
 
     private static func outputTextDelta(in json: Any) -> String? {
@@ -149,7 +247,7 @@ struct CodexConversationStreamParser {
         switch type {
         case "response.output_text.done":
             return dictionary["text"] as? String
-        case "response_item", "response.output_item.done", "response.completed", "response.done":
+        case "item.completed", "response_item", "response.output_item.done", "response.completed", "response.done":
             return assistantText(in: dictionary)
         default:
             return nil
@@ -166,6 +264,10 @@ struct CodexConversationStreamParser {
 
         if dictionary["role"] as? String == "assistant" {
             return textContent(in: dictionary["content"]) ?? dictionary["text"] as? String
+        }
+
+        if dictionary["type"] as? String == "agent_message" {
+            return dictionary["text"] as? String
         }
 
         if let type = dictionary["type"] as? String,
