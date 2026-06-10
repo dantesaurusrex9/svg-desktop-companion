@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "golden-king-of-uwu",
-  "displayName": "The Golden King of Uwu",
+  "displayName": "Lancer",
   "companionSVG": "companion.svg",
-  "speechAnchor": { "x": 128, "y": 76 },
+  "speechAnchor": { "x": 112, "y": 64 },
   "bubblePlacement": "automatic",
   "animationPreset": "goldenKingOfUwu"
 }

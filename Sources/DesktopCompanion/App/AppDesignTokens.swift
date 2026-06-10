@@ -2,7 +2,7 @@ import AppKit
 
 enum AppCopy {
     static let libraryTitle = "LIBRARY"
-    static let companionsTitle = "COMPANIONS"
+    static let companionsTitle = "AVAILABLE COMPANIONS"
     static let marketplaceTitle = "MARKETPLACE"
     static let uploadAction = "UPLOAD"
     static let browseAction = "BROWSE"
@@ -43,6 +43,7 @@ enum AppTypography {
     static var cardDetail: NSFont { NSFont.systemFont(ofSize: 12) }
     static var badge: NSFont { NSFont.systemFont(ofSize: 11, weight: .medium) }
     static var button: NSFont { NSFont.systemFont(ofSize: 13, weight: .medium) }
+    static var previewButton: NSFont { NSFont.systemFont(ofSize: 12, weight: .semibold) }
     static var primaryButton: NSFont { NSFont.systemFont(ofSize: 13, weight: .semibold) }
     static var field: NSFont { NSFont.systemFont(ofSize: 13) }
 }
@@ -72,8 +73,7 @@ enum AppLayout {
     static let cardTextSpacing: CGFloat = 6
     static let actionStackSpacing: CGFloat = 8
     static let cardPreviewSize: CGFloat = 82
-    static let actionColumnWidth: CGFloat = 92
-    static let activeBadgeHeight: CGFloat = 24
+    static let actionControlWidth: CGFloat = 96
     static let activeBadgeHorizontalInset: CGFloat = 9
     static let buttonHeight: CGFloat = 32
 

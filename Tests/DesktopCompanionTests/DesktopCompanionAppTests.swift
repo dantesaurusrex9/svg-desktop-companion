@@ -75,6 +75,13 @@ struct DesktopCompanionAppTests {
         let browseButton = try #require(buttons.first { $0.title == AppCopy.browseAction })
         let accountButton = try #require(buttons.first { $0.title == AppCopy.accountAction })
         let settingsButton = try #require(buttons.first { $0.title == AppCopy.settingsAction })
+        let previewButtons = buttons.filter { button in
+            guard let rawValue = button.identifier?.rawValue else {
+                return false
+            }
+
+            return CompanionAnimationState(rawValue: rawValue) != nil
+        }
         let sharedButtonTitles = Set([
             AppCopy.companionsTitle,
             AppCopy.uploadAction,
@@ -112,6 +119,29 @@ struct DesktopCompanionAppTests {
         #expect(spawnButtons.allSatisfy { $0.identifier == AppTheme.roundedButtonIdentifier })
         #expect(spawnButtons.allSatisfy { $0.alignment == .center })
         #expect(sharedButtons.allSatisfy { !$0.isBordered })
+        #expect(previewButtons.count == CompanionAnimationState.allCases.count * 2)
+        #expect(previewButtons.allSatisfy { $0.image?.isValid == true })
+        #expect(previewButtons.allSatisfy { $0.toolTip?.hasPrefix("Preview ") == true })
+        #expect(previewButtons.allSatisfy { button in
+            button.constraints.contains {
+                $0.firstAttribute == .width && $0.constant == AppLayout.actionControlWidth
+            }
+        })
+        #expect(spawnButtons.allSatisfy { button in
+            button.constraints.contains {
+                $0.firstAttribute == .width && $0.constant == AppLayout.actionControlWidth
+            }
+        })
+        #expect(cardActiveLabels.allSatisfy { label in
+            label.superview?.constraints.contains {
+                $0.firstAttribute == .width && $0.constant == AppLayout.actionControlWidth
+            } == true
+        })
+        #expect(cardActiveLabels.allSatisfy { label in
+            label.superview?.constraints.contains {
+                $0.firstAttribute == .height && $0.constant == AppLayout.buttonHeight
+            } == true
+        })
         #expect(cardActiveLabels.count == 2)
         #expect(cardActiveLabels.allSatisfy { $0.alignment == .center })
         #expect(previewViews.count == 2)

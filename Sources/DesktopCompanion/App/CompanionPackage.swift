@@ -36,7 +36,7 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
         case .legoSmash:
             "LEGO Smash"
         case .goldenKingOfUwu:
-            "Golden King of Uwu"
+            "Lancer"
         }
     }
 

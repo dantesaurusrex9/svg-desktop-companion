@@ -18,7 +18,7 @@ enum AppThemePreset: String, CaseIterable {
     var title: String {
         switch self {
         case .notesDark:
-            "Notes Dark"
+            "Black"
         case .graphiteDark:
             "Graphite Dark"
         }
@@ -63,13 +63,13 @@ enum AppTheme {
         switch preset {
         case .notesDark:
             AppThemePalette(
-                background: NSColor(calibratedRed: 0x29 / 255, green: 0x29 / 255, blue: 0x29 / 255, alpha: 1),
-                backgroundDark: NSColor(calibratedRed: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255, alpha: 1),
-                border: NSColor(calibratedRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1),
-                row: NSColor(calibratedRed: 0x3D / 255, green: 0x3D / 255, blue: 0x3D / 255, alpha: 1),
-                rowSecondary: NSColor(calibratedRed: 0x54 / 255, green: 0x54 / 255, blue: 0x54 / 255, alpha: 1),
-                text: NSColor(calibratedRed: 0xF8 / 255, green: 0xF8 / 255, blue: 0xF2 / 255, alpha: 1),
-                secondaryText: NSColor(calibratedRed: 0xD2 / 255, green: 0xD3 / 255, blue: 0xD3 / 255, alpha: 1),
+                background: NSColor(calibratedRed: 0x00 / 255, green: 0x00 / 255, blue: 0x00 / 255, alpha: 1),
+                backgroundDark: NSColor(calibratedRed: 0x08 / 255, green: 0x08 / 255, blue: 0x09 / 255, alpha: 1),
+                border: NSColor(calibratedRed: 0x24 / 255, green: 0x24 / 255, blue: 0x26 / 255, alpha: 1),
+                row: NSColor(calibratedRed: 0x12 / 255, green: 0x12 / 255, blue: 0x14 / 255, alpha: 1),
+                rowSecondary: NSColor(calibratedRed: 0x2A / 255, green: 0x2A / 255, blue: 0x2D / 255, alpha: 1),
+                text: NSColor(calibratedRed: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF2 / 255, alpha: 1),
+                secondaryText: NSColor(calibratedRed: 0xA9 / 255, green: 0xAD / 255, blue: 0xB3 / 255, alpha: 1),
                 accent: NSColor(calibratedRed: 0xFC / 255, green: 0xBA / 255, blue: 0x03 / 255, alpha: 1)
             )
         case .graphiteDark:
@@ -94,15 +94,36 @@ enum AppTheme {
         return label
     }
 
-    static func button(_ title: String, target: AnyObject?, action: Selector?) -> NSButton {
+    static func button(
+        _ title: String,
+        systemSymbolName: String? = nil,
+        target: AnyObject?,
+        action: Selector?
+    ) -> NSButton {
         roundedButton(
             title: title,
-            systemSymbolName: nil,
+            systemSymbolName: systemSymbolName,
             target: target,
             action: action,
             fillColor: row,
             titleColor: text,
             contentAlignment: .center,
+            height: AppLayout.buttonHeight
+        )
+    }
+
+    static func previewButton(_ title: String, systemSymbolName: String, target: AnyObject?, action: Selector?) -> NSButton {
+        roundedButton(
+            title: title,
+            systemSymbolName: systemSymbolName,
+            target: target,
+            action: action,
+            fillColor: row,
+            titleColor: text,
+            disabledTitleColor: secondaryText,
+            borderColor: rowSecondary,
+            contentAlignment: .center,
+            font: AppTypography.previewButton,
             height: AppLayout.buttonHeight
         )
     }
@@ -115,6 +136,7 @@ enum AppTheme {
             action: action,
             fillColor: accent,
             titleColor: backgroundDark,
+            borderColor: accent,
             contentAlignment: .center,
             font: AppTypography.primaryButton,
             height: AppLayout.buttonHeight
@@ -175,6 +197,7 @@ enum AppTheme {
         fillColor: NSColor,
         titleColor: NSColor,
         disabledTitleColor: NSColor = AppTheme.secondaryText,
+        borderColor: NSColor = AppTheme.border,
         contentAlignment: AppButtonContentAlignment,
         font: NSFont = AppTypography.button,
         height: CGFloat
@@ -182,7 +205,7 @@ enum AppTheme {
         let button = NSButton(frame: .zero)
         let cell = AppRoundedButtonCell(textCell: title)
         cell.fillColor = fillColor
-        cell.borderColor = border
+        cell.borderColor = borderColor
         cell.titleColor = titleColor
         cell.disabledTitleColor = disabledTitleColor
         cell.contentAlignment = contentAlignment
@@ -244,16 +267,28 @@ private final class AppRoundedButtonCell: NSButtonCell {
     private func drawBackground(in cellFrame: NSRect) {
         let rect = cellFrame.insetBy(dx: 0.5, dy: 0.5)
         let path = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
-        (isHighlighted ? highlightedFillColor : fillColor).setFill()
+        currentFillColor.setFill()
         path.fill()
 
-        borderColor.setStroke()
+        currentBorderColor.setStroke()
         path.lineWidth = 1
         path.stroke()
     }
 
+    private var currentFillColor: NSColor {
+        if !isEnabled {
+            return fillColor.withAlphaComponent(0.66)
+        }
+
+        return isHighlighted ? highlightedFillColor : fillColor
+    }
+
+    private var currentBorderColor: NSColor {
+        isEnabled ? borderColor : borderColor.withAlphaComponent(0.45)
+    }
+
     private var highlightedFillColor: NSColor {
-        fillColor.blended(withFraction: 0.08, of: NSColor.white) ?? fillColor
+        fillColor.blended(withFraction: 0.12, of: NSColor.white) ?? fillColor
     }
 
     private func drawContent(in cellFrame: NSRect, controlView: NSView) {

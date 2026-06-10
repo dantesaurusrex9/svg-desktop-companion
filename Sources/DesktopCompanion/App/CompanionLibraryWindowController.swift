@@ -313,31 +313,34 @@ private final class CompanionPackageCardView: RoundedPanelView {
         textStack.addArrangedSubview(nameLabel)
         textStack.addArrangedSubview(detailLabel)
 
-        let previewStack = NSStackView()
-        previewStack.orientation = .horizontal
-        previewStack.alignment = .centerY
-        previewStack.spacing = 6
-        previewStack.translatesAutoresizingMaskIntoConstraints = false
+        let actionStack = NSStackView()
+        actionStack.orientation = .horizontal
+        actionStack.alignment = .centerY
+        actionStack.spacing = AppLayout.actionStackSpacing
+        actionStack.translatesAutoresizingMaskIntoConstraints = false
+        actionStack.addArrangedSubview(activeBadge)
 
         let supportedStates = previewView.supportedAnimationStates
         for state in CompanionAnimationState.allCases {
-            let button = AppTheme.button(state.title, target: self, action: #selector(previewRequested(_:)))
+            let isSupported = supportedStates.contains(state)
+            let button = AppTheme.previewButton(
+                state.title,
+                systemSymbolName: previewSymbolName(for: state),
+                target: self,
+                action: #selector(previewRequested(_:))
+            )
             button.identifier = NSUserInterfaceItemIdentifier(state.rawValue)
-            button.isEnabled = supportedStates.contains(state)
+            button.isEnabled = isSupported
+            button.toolTip = previewTooltip(for: state, isSupported: isSupported)
             button.translatesAutoresizingMaskIntoConstraints = false
-            button.widthAnchor.constraint(equalToConstant: 78).isActive = true
-            previewStack.addArrangedSubview(button)
+            button.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth).isActive = true
+            actionStack.addArrangedSubview(button)
         }
 
         let spawnButton = AppTheme.primaryButton(AppCopy.spawnAction, target: self, action: #selector(spawnRequested))
         spawnButton.translatesAutoresizingMaskIntoConstraints = false
         previewView.translatesAutoresizingMaskIntoConstraints = false
-
-        let actionStack = NSStackView(views: [activeBadge, previewStack, spawnButton])
-        actionStack.orientation = .vertical
-        actionStack.alignment = .trailing
-        actionStack.spacing = AppLayout.actionStackSpacing
-        actionStack.translatesAutoresizingMaskIntoConstraints = false
+        actionStack.addArrangedSubview(spawnButton)
 
         addSubview(textStack)
         addSubview(previewView)
@@ -358,7 +361,7 @@ private final class CompanionPackageCardView: RoundedPanelView {
             actionStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppLayout.cardActionTrailingInset),
             actionStack.centerYAnchor.constraint(equalTo: centerYAnchor),
 
-            spawnButton.widthAnchor.constraint(equalToConstant: AppLayout.actionColumnWidth),
+            spawnButton.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth),
             spawnButton.heightAnchor.constraint(equalToConstant: AppLayout.buttonHeight)
         ])
     }
@@ -369,6 +372,23 @@ private final class CompanionPackageCardView: RoundedPanelView {
 
     private func activeText(count: Int) -> String {
         AppCopy.activeCount(count)
+    }
+
+    private func previewSymbolName(for state: CompanionAnimationState) -> String {
+        switch state {
+        case .typing:
+            "keyboard"
+        case .thinking:
+            "brain.head.profile"
+        }
+    }
+
+    private func previewTooltip(for state: CompanionAnimationState, isSupported: Bool) -> String {
+        if isSupported {
+            return "Preview \(state.title.lowercased()) animation"
+        }
+
+        return "\(package.animationPreset.title) does not support \(state.title.lowercased()) animation"
     }
 
     private func badge(text: String) -> NSView {
@@ -383,8 +403,8 @@ private final class CompanionPackageCardView: RoundedPanelView {
         badge.addSubview(label)
 
         NSLayoutConstraint.activate([
-            badge.heightAnchor.constraint(equalToConstant: AppLayout.activeBadgeHeight),
-            badge.widthAnchor.constraint(equalToConstant: AppLayout.actionColumnWidth),
+            badge.heightAnchor.constraint(equalToConstant: AppLayout.buttonHeight),
+            badge.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth),
 
             label.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: AppLayout.activeBadgeHorizontalInset),
             label.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -AppLayout.activeBadgeHorizontalInset),
