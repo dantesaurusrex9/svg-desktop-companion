@@ -178,12 +178,19 @@ enum CompanionAsset {
             }
 
             let value = markup[range].trimmingCharacters(in: .whitespacesAndNewlines)
-            if !value.hasPrefix("#") {
+            if !value.hasPrefix("#"), !isEmbeddedImageDataURI(value) {
                 return true
             }
         }
 
         return false
+    }
+
+    private static func isEmbeddedImageDataURI(_ value: String) -> Bool {
+        value.range(
+            of: #"^data:image/(png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
     }
 
     private static func hasUnsafeCSSURL(in markup: String) -> Bool {

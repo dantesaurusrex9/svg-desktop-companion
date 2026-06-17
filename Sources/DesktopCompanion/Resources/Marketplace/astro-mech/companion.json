@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "astro-mech",
+  "displayName": "Astro Mech",
+  "companionSVG": "companion.svg",
+  "speechAnchor": { "x": 110, "y": 78 },
+  "bubblePlacement": "automatic",
+  "animationPreset": "astroMech"
+}

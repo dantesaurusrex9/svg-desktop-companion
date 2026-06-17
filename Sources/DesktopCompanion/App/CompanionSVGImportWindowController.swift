@@ -143,7 +143,7 @@ final class CompanionSVGImportWindowController: NSWindowController {
         }
         placementPopup.selectItem(withTitle: CompanionBubblePlacement.automatic.title)
 
-        for preset in CompanionAnimationPreset.allCases {
+        for preset in CompanionAnimationPreset.importableCases {
             animationPopup.addItem(withTitle: preset.title)
             animationPopup.lastItem?.representedObject = preset.rawValue
         }

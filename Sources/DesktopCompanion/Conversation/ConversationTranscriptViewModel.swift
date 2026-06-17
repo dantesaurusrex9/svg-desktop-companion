@@ -8,7 +8,7 @@ enum ConversationTranscriptItem: Equatable {
 }
 
 struct ConversationTranscriptViewModel {
-    let history: [CodexConversationTurn]
+    let history: [AssistantConversationTurn]
     let pendingQuestion: String?
     let streamingAnswer: String?
     let status: String?

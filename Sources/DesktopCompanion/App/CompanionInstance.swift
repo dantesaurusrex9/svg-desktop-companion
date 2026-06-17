@@ -30,18 +30,32 @@ struct CompanionInstance: Codable, Equatable {
         }
     }
 
-    static func make(package: CompanionPackage, existingCount: Int) -> CompanionInstance {
+    static func make(
+        package: CompanionPackage,
+        existingCount: Int,
+        userDefaults: UserDefaults = .standard
+    ) -> CompanionInstance {
         let baseOrigin = CompanionWindowMetrics.defaultOrigin
         let offset = CGFloat(existingCount % 6) * 28
+        let layerMode = defaultLayerMode(userDefaults: userDefaults)
         return CompanionInstance(
             id: UUID().uuidString,
             packageID: package.id,
             origin: CompanionAnchor(point: NSPoint(x: baseOrigin.x - offset, y: baseOrigin.y + offset)),
-            layerMode: .alwaysOnTop,
+            layerMode: layerMode,
             speechAnchor: CompanionAnchor(point: package.speechAnchor),
             bubblePlacement: package.bubblePlacement,
             animationPreset: package.animationPreset
         )
+    }
+
+    static func defaultLayerMode(userDefaults: UserDefaults = .standard) -> CompanionLayerMode {
+        guard let raw = userDefaults.string(forKey: AppUserDefaultsKeys.defaultLayerMode),
+              let mode = CompanionLayerMode(rawValue: raw) else {
+            return .alwaysOnTop
+        }
+
+        return mode
     }
 }
 

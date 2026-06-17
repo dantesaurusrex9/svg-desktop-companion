@@ -151,23 +151,28 @@ func rgbaComponents(_ color: NSColor) -> [CGFloat] {
 @MainActor
 func submittedConversationController() throws -> (
     controller: ConversationBubbleWindowController,
-    runner: FakeCodexConversationRunner,
+    runner: FakeAssistantConversationRunner,
     recorder: RunningStateRecorder
 ) {
-    let runner = FakeCodexConversationRunner()
+    let runner = FakeAssistantConversationRunner()
     let recorder = RunningStateRecorder()
     let controller = ConversationBubbleWindowController(runner: runner)
     controller.onRunningStateChanged = { recorder.values.append($0) }
 
+    try submitQuestion("What is Go?", in: controller)
+    return (controller, runner, recorder)
+}
+
+@MainActor
+func submitQuestion(_ question: String, in controller: ConversationBubbleWindowController) throws {
     let inputField = try #require(firstEditableTextField(in: controller.window?.contentView))
-    inputField.stringValue = "What is Go?"
+    inputField.stringValue = question
     guard let action = inputField.action else {
         Issue.record("Conversation input did not have a submit action")
-        return (controller, runner, recorder)
+        return
     }
 
     #expect(NSApp.sendAction(action, to: inputField.target, from: inputField))
-    return (controller, runner, recorder)
 }
 
 @MainActor
@@ -191,16 +196,115 @@ func firstEditableTextField(in view: NSView?) -> NSTextField? {
 }
 
 @MainActor
-final class FakeCodexConversationRunner: CodexConversationRunning {
-    private var completion: ((Result<String, CodexConversationError>) -> Void)?
+func newConversationButton(in view: NSView?) -> NSButton? {
+    guard let view else {
+        return nil
+    }
+
+    return descendantViews(ofType: NSButton.self, in: view)
+        .first { $0.toolTip == "New conversation" }
+}
+
+@MainActor
+func conversationTranscriptText(in controller: ConversationBubbleWindowController) -> String {
+    guard let contentView = controller.window?.contentView else {
+        return ""
+    }
+
+    return descendantViews(ofType: NSTextView.self, in: contentView)
+        .map(\.string)
+        .joined(separator: "\n")
+}
+
+@discardableResult
+@MainActor
+func clickView(_ view: NSView, at point: NSPoint? = nil) throws -> NSView {
+    let (hitView, mouseDown, mouseUp) = try mouseClickTarget(for: view, at: point)
+
+    hitView.mouseDown(with: mouseDown)
+    hitView.mouseUp(with: mouseUp)
+    return hitView
+}
+
+@MainActor
+func hitView(at view: NSView, point: NSPoint? = nil) throws -> NSView {
+    let (hitView, _, _) = try mouseClickTarget(for: view, at: point)
+    return hitView
+}
+
+@MainActor
+private func mouseClickTarget(
+    for view: NSView,
+    at point: NSPoint? = nil
+) throws -> (hitView: NSView, mouseDown: NSEvent, mouseUp: NSEvent) {
+    let window = try #require(view.window)
+    let contentView = try #require(window.contentView)
+    let pointInView = point ?? NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+    let pointInWindow = view.convert(pointInView, to: nil)
+    let pointInContent = contentView.convert(pointInWindow, from: nil)
+    let hitView = try #require(contentView.hitTest(pointInContent))
+    let windowNumber = window.windowNumber
+    let mouseDown = try #require(NSEvent.mouseEvent(
+        with: .leftMouseDown,
+        location: pointInWindow,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: windowNumber,
+        context: nil,
+        eventNumber: 0,
+        clickCount: 1,
+        pressure: 1
+    ))
+    let mouseUp = try #require(NSEvent.mouseEvent(
+        with: .leftMouseUp,
+        location: pointInWindow,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: windowNumber,
+        context: nil,
+        eventNumber: 1,
+        clickCount: 1,
+        pressure: 0
+    ))
+
+    return (hitView, mouseDown, mouseUp)
+}
+
+@MainActor
+func isConversationInputFocused(_ inputField: NSTextField) -> Bool {
+    guard let window = inputField.window else {
+        return false
+    }
+
+    if window.firstResponder === inputField {
+        return true
+    }
+
+    guard let editor = inputField.currentEditor() else {
+        return false
+    }
+
+    return window.firstResponder === editor
+}
+
+@MainActor
+final class FakeAssistantConversationRunner: AssistantConversationRunning {
+    struct Request: Equatable {
+        let question: String
+        let session: AssistantSession?
+    }
+
+    private var completion: ((Result<AssistantConversationResult, AssistantConversationError>) -> Void)?
     private(set) var didCancel = false
+    private(set) var requests: [Request] = []
 
     func run(
         question: String,
-        history: [CodexConversationTurn],
+        session: AssistantSession?,
         streamUpdate: ((String) -> Void)?,
-        completion: @escaping (Result<String, CodexConversationError>) -> Void
+        completion: @escaping (Result<AssistantConversationResult, AssistantConversationError>) -> Void
     ) {
+        requests.append(Request(question: question, session: session))
         self.completion = completion
     }
 
@@ -208,10 +312,17 @@ final class FakeCodexConversationRunner: CodexConversationRunning {
         didCancel = true
     }
 
-    func complete(_ result: Result<String, CodexConversationError>) {
+    func complete(_ result: Result<AssistantConversationResult, AssistantConversationError>) {
         let completion = completion
         self.completion = nil
         completion?(result)
+    }
+
+    func completeSuccess(answer: String, sessionID: String = "session-123") {
+        complete(.success(AssistantConversationResult(
+            answer: answer,
+            session: AssistantSession(providerID: "codex", rawSessionID: sessionID)
+        )))
     }
 }
 

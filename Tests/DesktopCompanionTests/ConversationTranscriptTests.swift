@@ -7,7 +7,7 @@ struct ConversationTranscriptTests {
     func testConversationTranscriptItemsUseChatRowsWithoutSpeakerLabels() {
         let model = ConversationTranscriptViewModel(
             history: [
-                CodexConversationTurn(question: "tell me golang is?", answer: "Go is a programming language.")
+                AssistantConversationTurn(question: "tell me golang is?", answer: "Go is a programming language.")
             ],
             pendingQuestion: "What is concurrency?",
             streamingAnswer: nil,
@@ -91,5 +91,29 @@ struct ConversationTranscriptTests {
         let assistantBackground = rgbaComponents(style.itemStyle(for: .assistant("hello")).backgroundColor)
 
         #expect(userBackground != assistantBackground)
+    }
+
+    // MARK: - Provider hint visibility rule
+
+    @Test
+    func testProviderHintVisibleWhenGapAtLeast16pt() {
+        // bodyMaxY=100, inputMaxY=82 → gap=18 → visible
+        #expect(conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 82))
+    }
+
+    @Test
+    func testProviderHintHiddenWhenGapBelow16pt() {
+        // bodyMaxY=100, inputMaxY=86 → gap=14 → hidden
+        #expect(!conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 86))
+    }
+
+    @Test
+    func testProviderHintHiddenWhenGapExactly15pt() {
+        #expect(!conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 85))
+    }
+
+    @Test
+    func testProviderHintVisibleWhenGapExactly16pt() {
+        #expect(conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 84))
     }
 }

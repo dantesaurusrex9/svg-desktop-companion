@@ -1,140 +1,529 @@
-<svg id="companion-art" viewBox="0 0 220 220" data-mouth-anchor="121 94" role="img" aria-label="16-bit smiling LEGO Vader bashing the floor" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <ellipse class="impact-shadow" cx="112" cy="198" rx="70" ry="9" fill="#050607" opacity=".34"/>
+<svg id="companion-art" viewBox="0 0 220 220" data-mouth-anchor="112 88" role="img" aria-label="Dark Sentinel — sleek dark knight with glossy black armor, red eye glow, and energy blade" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Glossy black armor base -->
+    <linearGradient id="ds-armor-main" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2A3240"/>
+      <stop offset="40%" stop-color="#141C26"/>
+      <stop offset="100%" stop-color="#050810"/>
+    </linearGradient>
+    <!-- Armor highlight (edge gloss) -->
+    <linearGradient id="ds-armor-gloss" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3E4E60" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#202C3A" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#060A10" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Helmet gradient -->
+    <linearGradient id="ds-helm" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#323C4A"/>
+      <stop offset="35%" stop-color="#1A2230"/>
+      <stop offset="100%" stop-color="#06080E"/>
+    </linearGradient>
+    <!-- Helm top gloss -->
+    <linearGradient id="ds-helm-gloss" x1="10%" y1="0%" x2="60%" y2="100%">
+      <stop offset="0%" stop-color="#4A5A6E"/>
+      <stop offset="100%" stop-color="#0A0E14"/>
+    </linearGradient>
+    <!-- Chest plate -->
+    <linearGradient id="ds-chest" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2834"/>
+      <stop offset="50%" stop-color="#0E1420"/>
+      <stop offset="100%" stop-color="#040608"/>
+    </linearGradient>
+    <!-- Cape/cloak gradient -->
+    <linearGradient id="ds-cape" x1="0%" y1="0%" x2="40%" y2="100%">
+      <stop offset="0%" stop-color="#0A0E14"/>
+      <stop offset="60%" stop-color="#060810"/>
+      <stop offset="100%" stop-color="#020306"/>
+    </linearGradient>
+    <!-- Red energy blade -->
+    <linearGradient id="ds-blade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF2020"/>
+      <stop offset="35%" stop-color="#FF6040"/>
+      <stop offset="65%" stop-color="#FF2020"/>
+      <stop offset="100%" stop-color="#880000"/>
+    </linearGradient>
+    <!-- Blade inner core -->
+    <linearGradient id="ds-blade-core" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF8060"/>
+      <stop offset="50%" stop-color="#FFEECC"/>
+      <stop offset="100%" stop-color="#FF6040"/>
+    </linearGradient>
+    <!-- Eye glow red -->
+    <linearGradient id="ds-eye-visor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#CC0000" stop-opacity="0.3"/>
+      <stop offset="30%" stop-color="#FF2020"/>
+      <stop offset="70%" stop-color="#FF2020"/>
+      <stop offset="100%" stop-color="#CC0000" stop-opacity="0.3"/>
+    </linearGradient>
+    <!-- Leg gradient -->
+    <linearGradient id="ds-leg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2A38"/>
+      <stop offset="50%" stop-color="#0E1620"/>
+      <stop offset="100%" stop-color="#040810"/>
+    </linearGradient>
+    <!-- Ground shadow -->
+    <radialGradient id="ds-ground" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Impact shockwave gradient -->
+    <radialGradient id="ds-shockwave" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF2020" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#880000" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#440000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Celebrate halo -->
+    <radialGradient id="ds-celebrate" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4488FF" stop-opacity="0.7"/>
+      <stop offset="60%" stop-color="#0022AA" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#001166" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Rage aura -->
+    <radialGradient id="ds-rage" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF0000" stop-opacity="0.5"/>
+      <stop offset="55%" stop-color="#660000" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Pauldron gloss left -->
+    <linearGradient id="ds-pauldron-l" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3E5060"/>
+      <stop offset="40%" stop-color="#1C2A38"/>
+      <stop offset="100%" stop-color="#060A10"/>
+    </linearGradient>
+    <!-- Pauldron gloss right -->
+    <linearGradient id="ds-pauldron-r" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3A4C5C"/>
+      <stop offset="40%" stop-color="#1A2836"/>
+      <stop offset="100%" stop-color="#060810"/>
+    </linearGradient>
+    <!-- Floor board gradient -->
+    <linearGradient id="ds-floor" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3A4452"/>
+      <stop offset="100%" stop-color="#242E3A"/>
+    </linearGradient>
+    <!-- Laser charge bloom gradient -->
+    <radialGradient id="ds-laser-bloom" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="30%" stop-color="#FF6666" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#CC0000" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#440000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Laser beam left gradient (visor to floor) -->
+    <linearGradient id="ds-beam-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF2020" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#FF4040" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#880000" stop-opacity="0.4"/>
+    </linearGradient>
+    <!-- Laser beam right gradient -->
+    <linearGradient id="ds-beam-r" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF2020" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#FF4040" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#880000" stop-opacity="0.4"/>
+    </linearGradient>
+    <!-- Laser impact scorch gradient -->
+    <radialGradient id="ds-impact-scorch" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="20%" stop-color="#FFCCAA" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#FF2020" stop-opacity="0.7"/>
+      <stop offset="80%" stop-color="#660000" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#220000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
 
-  <g class="floor-board">
-    <rect x="30" y="181" width="160" height="18" rx="0" fill="#4F5B66"/>
-    <rect x="38" y="185" width="144" height="4" fill="#8795A1" opacity=".55"/>
-    <rect x="45" y="194" width="128" height="3" fill="#17212B" opacity=".42"/>
+  <!-- Ground shadow ellipse -->
+  <ellipse cx="112" cy="207" rx="68" ry="9" fill="url(#ds-ground)"/>
+
+  <!-- Floor -->
+  <rect x="28" y="186" width="164" height="16" rx="2" fill="url(#ds-floor)"/>
+  <rect x="36" y="188" width="148" height="4" rx="1" fill="#566474" opacity="0.4"/>
+  <rect x="44" y="197" width="132" height="3" rx="1" fill="#101820" opacity="0.5"/>
+
+  <!-- ══════════════════════════════════════════
+       IMPACT FX (hidden by default)
+       ══════════════════════════════════════════ -->
+  <!-- Floor crack pattern — sharp radial energy cracks -->
+  <g class="floor-crack" opacity="0">
+    <polygon points="44,182 52,178 56,186 48,188" fill="#0A0E14"/>
+    <polygon points="56,180 60,186 58,192 52,188" fill="#0A0E14"/>
+    <polygon points="62,176 74,178 72,186 62,184" fill="#0A0E14"/>
+    <polygon points="76,182 78,192 84,194 82,184" fill="#0A0E14"/>
+    <polygon points="85,186 100,184 98,192 84,192" fill="#0A0E14"/>
+    <!-- Central crack lines -->
+    <polygon points="50,182 78,178 79,181 51,185" fill="#06080E"/>
+    <polygon points="65,177 68,190 71,190 68,177" fill="#06080E"/>
   </g>
 
-  <g class="floor-crack" fill="#0B0F14" opacity="0">
-    <rect x="48" y="176" width="8" height="5"/>
-    <rect x="56" y="181" width="5" height="15"/>
-    <rect x="63" y="171" width="17" height="5"/>
-    <rect x="81" y="176" width="5" height="17"/>
-    <rect x="87" y="183" width="19" height="4"/>
+  <!-- Impact lines — sharp red energy shockwave lines -->
+  <g class="impact-lines" opacity="0">
+    <polygon points="24,168 48,164 50,168 26,172" fill="#FF1744"/>
+    <polygon points="55,152 60,176 64,176 59,152" fill="#FF1744"/>
+    <polygon points="76,160 98,158 98,162 76,164" fill="#FF1744"/>
+    <polygon points="28,184 52,182 52,186 28,186" fill="#FF1744"/>
+    <polygon points="80,188 108,186 108,190 80,190" fill="#FF1744"/>
+    <!-- Diagonal slash marks -->
+    <polygon points="35,160 46,150 48,153 37,163" fill="#FF1744" opacity="0.7"/>
+    <polygon points="68,145 72,167 76,167 72,145" fill="#FF4466" opacity="0.6"/>
   </g>
 
-  <g class="impact-lines" fill="#FF1744" opacity="0">
-    <rect x="31" y="162" width="23" height="5"/>
-    <rect x="59" y="146" width="5" height="24"/>
-    <rect x="82" y="155" width="22" height="5"/>
-    <rect x="36" y="183" width="24" height="4"/>
-    <rect x="83" y="190" width="28" height="4"/>
-  </g>
-
-  <g class="lego-rig">
-    <g class="cape">
-      <rect x="58" y="94" width="32" height="88" fill="#0A0D10"/>
-      <rect x="90" y="102" width="68" height="80" fill="#111820"/>
-      <rect x="154" y="112" width="16" height="70" fill="#050607"/>
-      <rect x="54" y="138" width="12" height="44" fill="#1A222C"/>
-      <rect x="66" y="176" width="102" height="8" fill="#050607"/>
-      <rect x="62" y="100" width="6" height="72" fill="#2E3845" opacity=".7"/>
-    </g>
-
-    <g class="lego-legs">
-      <rect x="77" y="148" width="31" height="54" fill="#090C10"/>
-      <rect x="118" y="148" width="31" height="54" fill="#090C10"/>
-      <rect x="75" y="195" width="36" height="12" fill="#030405"/>
-      <rect x="115" y="195" width="36" height="12" fill="#030405"/>
-      <rect x="88" y="152" width="8" height="40" fill="#212B36"/>
-      <rect x="127" y="152" width="8" height="40" fill="#212B36"/>
-    </g>
-
-    <g class="torso">
-      <rect x="73" y="101" width="68" height="47" fill="#070A0D"/>
-      <rect x="81" y="109" width="52" height="8" fill="#1F2933"/>
-      <rect x="89" y="119" width="34" height="24" fill="#151B23"/>
-      <rect x="94" y="124" width="8" height="6" fill="#E53935"/>
-      <rect x="108" y="124" width="8" height="6" fill="#A5D6A7"/>
-      <rect x="120" y="124" width="8" height="6" fill="#ECEFF1"/>
-      <rect x="98" y="137" width="24" height="4" fill="#90A4AE"/>
-      <rect x="78" y="104" width="9" height="40" fill="#25313D"/>
-    </g>
-
-    <g class="lego-arm lego-idle-arm">
-      <rect x="139" y="104" width="22" height="42" fill="#0B0F14"/>
-      <rect x="154" y="91" width="20" height="42" fill="#111820"/>
-      <rect x="166" y="84" width="15" height="29" fill="#0A0D10"/>
-      <rect x="162" y="84" width="9" height="9" fill="#2C3642"/>
-      <rect x="158" y="129" width="18" height="18" fill="#050607"/>
-    </g>
-
-    <g class="lego-head">
-      <rect x="79" y="58" width="65" height="50" fill="#F7C600"/>
-      <rect x="84" y="101" width="55" height="8" fill="#C98C00" opacity=".45"/>
-      <rect x="80" y="62" width="7" height="40" fill="#FFE073" opacity=".35"/>
-      <rect x="136" y="68" width="7" height="32" fill="#D79A00" opacity=".6"/>
-
-      <rect x="96" y="81" width="7" height="5" fill="#111111"/>
-      <rect x="122" y="81" width="7" height="5" fill="#111111"/>
-      <rect x="100" y="77" width="6" height="4" fill="#111111"/>
-      <rect x="125" y="77" width="6" height="4" fill="#111111"/>
-      <rect x="102" y="91" width="34" height="20" fill="#111111"/>
-      <rect x="108" y="108" width="16" height="4" fill="#111111"/>
-      <rect x="123" y="102" width="13" height="10" fill="#D32F2F"/>
-      <rect x="128" y="100" width="6" height="4" fill="#FF6F61"/>
-    </g>
-
-    <g class="helmet">
-      <rect x="62" y="28" width="84" height="14" fill="#080A0D"/>
-      <rect x="54" y="42" width="106" height="19" fill="#101820"/>
-      <rect x="47" y="61" width="112" height="16" fill="#050607"/>
-      <rect x="41" y="77" width="39" height="20" fill="#090C10"/>
-      <rect x="142" y="77" width="30" height="20" fill="#080B0E"/>
-      <rect x="58" y="37" width="76" height="8" fill="#293542"/>
-      <rect x="86" y="22" width="54" height="8" fill="#121820"/>
-      <rect x="105" y="18" width="28" height="5" fill="#313D4A"/>
-      <rect x="132" y="28" width="10" height="23" fill="#1D2630"/>
-      <rect x="151" y="54" width="12" height="31" fill="#1D2630"/>
-      <rect x="67" y="43" width="6" height="42" fill="#2E3845" opacity=".65"/>
-
-      <rect x="98" y="55" width="17" height="16" fill="#151B23"/>
-      <rect x="119" y="55" width="17" height="16" fill="#151B23"/>
-      <rect x="102" y="59" width="11" height="5" fill="#4F5B66"/>
-      <rect x="122" y="59" width="10" height="5" fill="#4F5B66"/>
-      <rect x="114" y="66" width="13" height="26" fill="#090C10"/>
-      <rect x="109" y="89" width="25" height="5" fill="#4A5562"/>
-      <rect x="103" y="76" width="38" height="6" fill="#151B23"/>
-    </g>
-
-    <g class="lego-arm lego-smash-arm" transform="rotate(-145 88 116)">
-      <rect x="58" y="112" width="20" height="45" fill="#0B0F14"/>
-      <rect x="54" y="151" width="18" height="18" fill="#050607"/>
-      <rect x="63" y="119" width="6" height="35" fill="#2C3642"/>
-      <g class="lego-hammer">
-        <rect x="62" y="148" width="10" height="39" fill="#26313C"/>
-        <rect x="66" y="151" width="4" height="36" fill="#6F7E8A"/>
-        <rect x="50" y="176" width="34" height="8" fill="#6F7E8A"/>
-        <rect x="46" y="184" width="42" height="11" fill="#17212B"/>
-        <rect x="53" y="195" width="28" height="5" fill="#050607"/>
-        <rect x="55" y="178" width="24" height="4" fill="#B0BEC5"/>
-      </g>
-    </g>
-  </g>
-
+  <!-- Pixel fire → energy fire shockwave embers -->
   <g class="pixel-fire" opacity="0">
-    <rect x="35" y="181" width="58" height="8" fill="#D50000"/>
-    <rect x="42" y="172" width="45" height="10" fill="#FF3D00"/>
-    <rect x="51" y="162" width="31" height="11" fill="#FF8F00"/>
-    <rect x="60" y="151" width="15" height="12" fill="#FFE600"/>
-    <rect x="31" y="169" width="10" height="10" fill="#FF6D00"/>
-    <rect x="88" y="168" width="11" height="11" fill="#FF6D00"/>
-    <rect x="45" y="154" width="8" height="8" fill="#FFF176"/>
-    <rect x="77" y="158" width="8" height="8" fill="#FFF176"/>
-    <rect x="55" y="188" width="34" height="7" fill="#FFEA00"/>
-    <rect x="65" y="145" width="6" height="6" fill="#FFFFFF"/>
+    <!-- Large embers at ground -->
+    <polygon points="30,186 60,180 64,188 30,192" fill="#CC0000"/>
+    <polygon points="40,174 68,168 70,178 42,182" fill="#FF3300"/>
+    <polygon points="52,163 72,158 74,168 54,172" fill="#FF6600"/>
+    <polygon points="62,152 74,148 76,160 62,162" fill="#FF9900"/>
+    <!-- Side flame tongues -->
+    <polygon points="26,176 36,168 38,176 28,182" fill="#FF4400"/>
+    <polygon points="84,172 94,166 96,175 86,179" fill="#FF4400"/>
+    <!-- Core bright -->
+    <polygon points="44,158 56,152 58,162 46,166" fill="#FFCC00" opacity="0.8"/>
+    <polygon points="66,149 74,146 75,154 67,156" fill="#FFEEAA" opacity="0.7"/>
+    <!-- Bright tips -->
+    <circle cx="58" cy="150" r="4" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="70" cy="145" r="3" fill="#FFFFCC" opacity="0.5"/>
   </g>
 
+  <!-- Pixel sparks → sharp energy debris -->
   <g class="pixel-sparks" opacity="0">
-    <rect x="25" y="154" width="7" height="7" fill="#FFEA00"/>
-    <rect x="37" y="143" width="5" height="5" fill="#FF8F00"/>
-    <rect x="52" y="135" width="6" height="6" fill="#FFF176"/>
-    <rect x="74" y="137" width="5" height="5" fill="#FFEA00"/>
-    <rect x="96" y="145" width="7" height="7" fill="#FF8F00"/>
-    <rect x="106" y="161" width="5" height="5" fill="#FF3D00"/>
-    <rect x="30" y="194" width="8" height="5" fill="#FF8F00"/>
-    <rect x="97" y="196" width="9" height="4" fill="#FFEA00"/>
+    <circle cx="22" cy="158" r="4" fill="#FFCC00" opacity="0.9"/>
+    <circle cx="34" cy="148" r="3" fill="#FF8800" opacity="0.8"/>
+    <circle cx="48" cy="140" r="3.5" fill="#FFEE88" opacity="0.9"/>
+    <circle cx="72" cy="142" r="3" fill="#FFCC00" opacity="0.8"/>
+    <circle cx="94" cy="150" r="4" fill="#FF8800" opacity="0.8"/>
+    <circle cx="104" cy="166" r="3" fill="#FF4400" opacity="0.7"/>
+    <!-- Small shard shapes -->
+    <polygon points="28,198 32,192 36,196 32,200" fill="#FF6600" opacity="0.7"/>
+    <polygon points="94,196 100,192 103,197 99,200" fill="#FFAA00" opacity="0.8"/>
+    <polygon points="55,136 58,130 62,136 58,140" fill="#FFEE88" opacity="0.6"/>
   </g>
+
+  <!-- ══════════════════════════════════════════
+       MAIN CHARACTER
+       ══════════════════════════════════════════ -->
+
+  <!-- Cape — broad, dramatic, minimal -->
+  <polygon points="70,100 60,114 54,140 50,172 52,200 66,204 72,184 78,158 84,134 86,104" fill="url(#ds-cape)"/>
+  <polygon points="154,100 164,114 170,140 170,172 168,200 154,204 148,184 142,158 136,134 134,104" fill="url(#ds-cape)"/>
+  <!-- Cape inner edge lighter tone -->
+  <polygon points="70,100 66,120 62,155 64,200 68,202 70,180 74,150 76,120 74,100" fill="#0E1822" opacity="0.5"/>
+  <polygon points="154,100 158,120 162,155 160,200 156,202 154,180 150,150 148,120 146,100" fill="#0C1420" opacity="0.4"/>
+
+  <!-- ══ LEGS ══ -->
+  <!-- Left leg -->
+  <polygon points="88,162 108,162 110,200 84,200" fill="url(#ds-leg)"/>
+  <!-- Left leg gloss highlight -->
+  <polygon points="90,162 96,162 96,198 88,198" fill="#2E3E52" opacity="0.4"/>
+  <!-- Left leg edge accent line -->
+  <polygon points="92,162 94,162 94,199 92,199" fill="#4A5C70" opacity="0.3"/>
+  <!-- Left boot -->
+  <polygon points="82,198 112,198 116,210 78,210" fill="#08080E"/>
+  <polygon points="84,198 110,198 113,208 82,208" fill="#141C26"/>
+  <!-- Boot heel gloss -->
+  <polygon points="84,198 92,198 90,207 84,207" fill="#2A3848" opacity="0.35"/>
+
+  <!-- Right leg -->
+  <polygon points="112,162 132,162 136,200 110,200" fill="url(#ds-leg)"/>
+  <!-- Right leg gloss -->
+  <polygon points="124,162 130,162 132,198 122,198" fill="#2A3848" opacity="0.4"/>
+  <!-- Right leg edge accent -->
+  <polygon points="126,162 128,162 128,199 126,199" fill="#3E5060" opacity="0.3"/>
+  <!-- Right boot -->
+  <polygon points="108,198 138,198 142,210 104,210" fill="#08080E"/>
+  <polygon points="110,198 136,198 138,208 108,208" fill="#141C26"/>
+  <polygon points="128,198 136,198 136,207 128,207" fill="#2A3848" opacity="0.35"/>
+
+  <!-- ══ TORSO ══ -->
+  <!-- Torso main body -->
+  <polygon points="80,102 140,102 144,162 76,162" fill="url(#ds-chest)"/>
+  <!-- Chest front plate -->
+  <polygon points="86,106 134,106 138,158 82,158" fill="#0E1822" opacity="0.9"/>
+  <!-- Chest gloss sweep top-left -->
+  <polygon points="86,106 104,106 100,122 84,118" fill="#3A4E62" opacity="0.3"/>
+  <!-- Chest center vertical line accent -->
+  <polygon points="109,108 113,108 114,158 108,158" fill="#2A3848" opacity="0.35"/>
+  <!-- Chest armor panel lines (angular) -->
+  <polygon points="88,120 132,120 132,124 88,124" fill="#0A0E14" opacity="0.7"/>
+  <polygon points="90,136 130,136 130,139 90,139" fill="#0A0E14" opacity="0.5"/>
+  <!-- Center chest diamond accent -->
+  <polygon points="111,128 116,134 111,140 106,134" fill="#FF2020" opacity="0.15"/>
+  <polygon points="111,129 115,134 111,139 107,134" fill="#FF4040" opacity="0.1"/>
+  <!-- Waist line -->
+  <rect x="82" y="155" width="56" height="8" rx="1" fill="#080C12"/>
+  <rect x="84" y="156" width="52" height="5" rx="1" fill="#1A2430" opacity="0.6"/>
+
+  <!-- ══ LEFT PAULDRON (smooth curved shoulderplate) ══ -->
+  <polygon points="52,96 80,94 84,114 64,126 46,114" fill="url(#ds-pauldron-l)"/>
+  <!-- Pauldron outer gloss curve -->
+  <polygon points="52,96 60,94 62,110 52,116 46,108" fill="#3E5262" opacity="0.4"/>
+  <!-- Pauldron edge highlight -->
+  <polygon points="52,96 54,98 50,114 46,112 46,104" fill="#5A6E80" opacity="0.25"/>
+  <!-- Pauldron lower shadow -->
+  <polygon points="80,94 84,114 78,118 75,100" fill="#060810" opacity="0.5"/>
+
+  <!-- ══ RIGHT PAULDRON ══ -->
+  <polygon points="168,96 140,94 136,114 156,126 174,114" fill="url(#ds-pauldron-r)"/>
+  <!-- Pauldron outer gloss -->
+  <polygon points="168,96 160,94 158,110 168,116 174,108" fill="#364A5C" opacity="0.4"/>
+  <!-- Pauldron edge highlight -->
+  <polygon points="168,96 166,98 170,114 174,112 174,104" fill="#4E6274" opacity="0.25"/>
+  <!-- Pauldron lower shadow -->
+  <polygon points="140,94 136,114 142,118 145,100" fill="#04060A" opacity="0.5"/>
+
+  <!-- ══ LEFT ARM (passive / idle arm, right side of character) ══ -->
+  <polygon points="66,114 80,108 80,148 62,156" fill="url(#ds-armor-main)"/>
+  <polygon points="68,116 78,110 78,146 64,153" fill="#2A3848" opacity="0.4"/>
+  <!-- Left forearm plate -->
+  <rect x="60" y="142" width="22" height="18" rx="3" fill="#0E1622"/>
+  <rect x="62" y="143" width="18" height="15" rx="2" fill="#1E2C3A" opacity="0.6"/>
+  <!-- Forearm gloss line -->
+  <rect x="64" y="144" width="4" height="13" rx="1" fill="#3E5264" opacity="0.3"/>
+
+  <!-- ══ RIGHT ARM (passive) ══ -->
+  <polygon points="154,114 140,108 140,148 158,156" fill="url(#ds-armor-main)"/>
+  <polygon points="152,116 142,110 142,146 156,153" fill="#242E3C" opacity="0.4"/>
+  <!-- Right forearm plate -->
+  <rect x="138" y="142" width="22" height="18" rx="3" fill="#0E1622"/>
+  <rect x="140" y="143" width="18" height="15" rx="2" fill="#1C2A38" opacity="0.6"/>
+  <rect x="152" y="144" width="4" height="13" rx="1" fill="#364E62" opacity="0.3"/>
+
+  <!-- ══════════════════════════════════════════
+       SMASH ARM — with energy blade (red lightsaber)
+       pivot at (88, 116): engine rotates from -160° (wind-up) to 15° (strike)
+       The arm hangs from shoulder at (88,116), extending downward
+       ══════════════════════════════════════════ -->
+  <g class="lego-smash-arm" transform="rotate(-145 88 116)">
+    <!-- Upper arm segment — hangs from pivot at (88,116) -->
+    <polygon points="78,116 98,116 100,148 76,148" fill="url(#ds-armor-main)"/>
+    <!-- Upper arm gloss -->
+    <polygon points="80,116 86,116 86,146 78,146" fill="#2E4256" opacity="0.35"/>
+    <!-- Elbow joint -->
+    <ellipse cx="88" cy="150" rx="12" ry="8" fill="#0A0E18"/>
+    <ellipse cx="88" cy="150" rx="9" ry="6" fill="#141E2A"/>
+    <ellipse cx="86" cy="149" rx="4" ry="3" fill="#2A3C4E" opacity="0.5"/>
+    <!-- Forearm -->
+    <polygon points="76,150 100,150 102,178 74,178" fill="url(#ds-armor-main)"/>
+    <polygon points="78,150 84,150 84,177 76,177" fill="#283C50" opacity="0.35"/>
+    <!-- Wrist cuff -->
+    <rect x="74" y="174" width="28" height="10" rx="2" fill="#0A0E16"/>
+    <rect x="76" y="175" width="24" height="7" rx="1" fill="#1C2A3A" opacity="0.5"/>
+    <!-- Energy blade — red horizontal saber extending from wrist -->
+    <!-- Blade outer glow layer (wide, soft) -->
+    <rect x="52" y="176" width="70" height="8" rx="4" fill="#CC0000" opacity="0.35"/>
+    <!-- Blade main body -->
+    <rect x="55" y="177" width="66" height="6" rx="3" fill="url(#ds-blade)"/>
+    <!-- Blade inner bright core -->
+    <rect x="58" y="178" width="60" height="4" rx="2" fill="url(#ds-blade-core)"/>
+    <!-- Blade emitter housing on wrist -->
+    <rect x="98" y="174" width="8" height="10" rx="1" fill="#1C2A3A"/>
+    <rect x="99" y="175" width="6" height="8" rx="1" fill="#2E4254" opacity="0.7"/>
+    <!-- Blade tip point -->
+    <polygon points="55,177 55,183 48,180" fill="#FF3020" opacity="0.8"/>
+  </g>
+
+  <!-- ══ NECK ══ -->
+  <rect x="100" y="94" width="24" height="14" rx="3" fill="#080C14"/>
+  <rect x="104" y="96" width="16" height="10" rx="2" fill="#12182A" opacity="0.8"/>
+  <!-- Gorget collar -->
+  <polygon points="86,102 138,102 140,108 84,108" fill="#0A0E18"/>
+  <polygon points="88,103 136,103 138,106 86,106" fill="#1C2A3A" opacity="0.5"/>
+
+  <!-- ══ HEAD / HELMET ══ -->
+  <!-- Helmet main — smooth curved silhouette -->
+  <!-- Back of helmet base -->
+  <ellipse cx="112" cy="68" rx="38" ry="40" fill="#080C14"/>
+  <!-- Helm front plate -->
+  <polygon points="80,52 144,52 148,70 144,88 136,96 88,96 80,88 72,70" fill="url(#ds-helm)"/>
+  <!-- Helm gloss sweep (top-left highlight arc) -->
+  <polygon points="82,54 108,50 112,52 100,60 84,66 80,60" fill="url(#ds-helm-gloss)" opacity="0.4"/>
+  <!-- Helm right shadow -->
+  <polygon points="144,52 148,70 144,88 140,90 144,86 148,68 142,52" fill="#04060A" opacity="0.4"/>
+  <!-- Helm top dome -->
+  <polygon points="88,30 112,26 136,30 144,52 80,52" fill="url(#ds-helm)"/>
+  <!-- Top dome gloss -->
+  <polygon points="94,30 112,26 124,30 120,40 104,38 92,34" fill="#3E5266" opacity="0.3"/>
+  <!-- Helmet very top peak -->
+  <polygon points="104,28 120,28 122,20 112,16 102,20" fill="#1A2434"/>
+  <polygon points="106,27 118,27 120,20 112,16 104,20" fill="#2E3E52" opacity="0.5"/>
+  <!-- Top dome forward crest ridge -->
+  <polygon points="100,28 124,28 124,32 100,32" fill="#0A1018" opacity="0.6"/>
+  <polygon points="102,28 118,28 118,30 102,30" fill="#3A4C5E" opacity="0.3"/>
+
+  <!-- Helm face plate — lower half, separated by T-visor gap -->
+  <polygon points="82,72 142,72 138,96 86,96" fill="#0C1220" opacity="0.9"/>
+  <!-- Faceplate gloss left -->
+  <polygon points="82,72 92,72 90,94 84,92" fill="#2E3E52" opacity="0.3"/>
+  <!-- Lower faceplate chin -->
+  <polygon points="88,88 136,88 134,96 90,96" fill="#060A10" opacity="0.8"/>
+  <!-- Chin plate center line -->
+  <rect x="110" y="88" width="2" height="8" rx="1" fill="#1E2C3A" opacity="0.4"/>
+
+  <!-- ══ EYE GLOW — T-visor slit with red glow (visible, pulsable) ══ -->
+  <g class="eye-glow">
+    <!-- Visor band dark base -->
+    <rect x="80" y="68" width="64" height="10" rx="2" fill="#0A0810"/>
+    <!-- Visor glow fill -->
+    <rect x="82" y="69" width="60" height="8" rx="1" fill="url(#ds-eye-visor)"/>
+    <!-- Visor inner bright strip center -->
+    <rect x="96" y="70" width="32" height="6" rx="1" fill="#FF3030" opacity="0.5"/>
+    <!-- Visor hot spots (left and right eye centers) -->
+    <ellipse cx="98" cy="73" rx="8" ry="3" fill="#FF4444" opacity="0.6"/>
+    <ellipse cx="126" cy="73" rx="8" ry="3" fill="#FF4444" opacity="0.6"/>
+    <!-- Visor inner core brightest -->
+    <ellipse cx="98" cy="73" rx="4" ry="1.5" fill="#FFAAAA" opacity="0.5"/>
+    <ellipse cx="126" cy="73" rx="4" ry="1.5" fill="#FFAAAA" opacity="0.5"/>
+    <!-- Visor edge highlight lines (metal glint above) -->
+    <rect x="80" y="68" width="64" height="1" rx="0" fill="#4A5E72" opacity="0.4"/>
+    <rect x="80" y="77" width="64" height="1" rx="0" fill="#060810" opacity="0.6"/>
+  </g>
+
+  <!-- Breathing/speaking grill below visor -->
+  <polygon points="96,86 128,86 126,90 98,90" fill="#060A10"/>
+  <rect x="98" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+  <rect x="103" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+  <rect x="108" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+  <rect x="113" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+  <rect x="118" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+  <rect x="123" y="86" width="2" height="4" rx="1" fill="#1A2430" opacity="0.4"/>
+
+  <!-- ══ HELMET SIDE PANELS ══ -->
+  <!-- Left ear/cheek guard -->
+  <polygon points="72,68 80,64 82,72 80,88 76,92 70,86 68,76" fill="#0A1018"/>
+  <polygon points="72,68 76,66 78,72 76,88 72,90 68,82 68,76" fill="#1A2A3A" opacity="0.4"/>
+  <!-- Right ear/cheek guard -->
+  <polygon points="148,68 140,64 138,72 140,88 144,92 150,86 152,76" fill="#080C14"/>
+  <polygon points="148,68 144,66 142,72 144,88 148,90 152,82 152,76" fill="#141E2E" opacity="0.35"/>
+
+  <!-- ══════════════════════════════════════════
+       NEW HOOKS
+       ══════════════════════════════════════════ -->
+
+  <!-- fx-celebrate: triumphant burst (cool blue-white for sentinel) -->
+  <g class="fx-celebrate" opacity="0">
+    <!-- Halo ring -->
+    <ellipse cx="112" cy="30" rx="44" ry="18" fill="none" stroke="#4488FF" stroke-width="2.5" opacity="0.7"/>
+    <ellipse cx="112" cy="30" rx="40" ry="14" fill="url(#ds-celebrate)" opacity="0.35"/>
+    <!-- Rising light particle lines left -->
+    <polygon points="74,56 77,44 80,56 83,46 86,56 89,48 92,56" fill="#4488FF" opacity="0.55"/>
+    <!-- Rising light particle lines right -->
+    <polygon points="132,56 135,48 138,56 141,44 144,56 147,48 150,56" fill="#4488FF" opacity="0.55"/>
+    <!-- Wide side rays -->
+    <polygon points="56,68 30,62 58,56 48,44 66,58 52,66" fill="#88AAFF" opacity="0.3"/>
+    <polygon points="168,68 194,62 166,56 176,44 158,58 172,66" fill="#88AAFF" opacity="0.3"/>
+    <!-- Helm crest glow -->
+    <ellipse cx="112" cy="18" rx="16" ry="8" fill="#6699FF" opacity="0.3"/>
+  </g>
+
+  <!-- fx-rage: dark crimson flare for sentinel -->
+  <g class="fx-rage" opacity="0">
+    <!-- Expanding dark aura -->
+    <ellipse cx="112" cy="115" rx="92" ry="96" fill="url(#ds-rage)"/>
+    <!-- Red lightning left -->
+    <polygon points="46,80 54,92 48,97 56,104 50,114 62,118 56,130" fill="none" stroke="#CC0000" stroke-width="2"/>
+    <polygon points="50,88 56,94 50,99 57,105" fill="#660000" opacity="0.35"/>
+    <!-- Red lightning right -->
+    <polygon points="178,80 170,92 176,97 168,104 174,114 162,118 168,130" fill="none" stroke="#CC0000" stroke-width="2"/>
+    <polygon points="174,88 168,94 174,99 167,105" fill="#660000" opacity="0.35"/>
+    <!-- Visor flare intensify -->
+    <rect x="78" y="66" width="68" height="12" rx="3" fill="#FF0000" opacity="0.3"/>
+    <!-- Shadow darkening across upper helm -->
+    <ellipse cx="112" cy="58" rx="38" ry="18" fill="#220000" opacity="0.5"/>
+  </g>
+
+  <!-- ══════════════════════════════════════════
+       LASER HOOKS (hidden by default, opacity=0)
+       Visor slit: x=80-144, y=68-78, eye centers at (98,73) and (126,73)
+       Beams fire from visor, angled downward-forward to floor at y≈192
+       ══════════════════════════════════════════ -->
+
+  <!-- laser-charge: white-hot core + red bloom at visor slit pre-fire buildup -->
+  <g class="laser-charge" opacity="0">
+    <!-- Red bloom aura around entire visor band -->
+    <ellipse cx="98" cy="73" rx="22" ry="14" fill="url(#ds-laser-bloom)" opacity="0.7"/>
+    <ellipse cx="126" cy="73" rx="22" ry="14" fill="url(#ds-laser-bloom)" opacity="0.7"/>
+    <!-- Wide red haze across visor -->
+    <rect x="76" y="63" width="72" height="20" rx="4" fill="#FF0000" opacity="0.25"/>
+    <!-- Intensified visor strip — crimson overcharge -->
+    <rect x="80" y="67" width="64" height="12" rx="3" fill="#FF2020" opacity="0.6"/>
+    <!-- White-hot cores at eye positions -->
+    <ellipse cx="98" cy="73" rx="10" ry="5" fill="#FF4444" opacity="0.9"/>
+    <ellipse cx="126" cy="73" rx="10" ry="5" fill="#FF4444" opacity="0.9"/>
+    <ellipse cx="98" cy="73" rx="5" ry="2.5" fill="#FF9999" opacity="0.95"/>
+    <ellipse cx="126" cy="73" rx="5" ry="2.5" fill="#FF9999" opacity="0.95"/>
+    <!-- Pure white hot-spot pinpoints -->
+    <ellipse cx="98" cy="73" rx="2.5" ry="1.2" fill="#FFFFFF"/>
+    <ellipse cx="126" cy="73" rx="2.5" ry="1.2" fill="#FFFFFF"/>
+    <!-- Energy crackling lines emanating from visor -->
+    <polygon points="82,68 86,65 84,72 88,69 86,74" fill="#FF6666" opacity="0.6"/>
+    <polygon points="136,68 140,65 138,72 142,69 140,74" fill="#FF6666" opacity="0.6"/>
+    <!-- Charge halo ring -->
+    <ellipse cx="112" cy="73" rx="38" ry="16" fill="none" stroke="#FF2020" stroke-width="1.5" opacity="0.4"/>
+  </g>
+
+  <!-- laser-beams: TWO crimson beams from visor to floor -->
+  <!-- Left beam from eye (98,73) angled down-left to (62,192) -->
+  <!-- Right beam from eye (126,73) angled down-right to (152,192) -->
+  <g class="laser-beams" opacity="0">
+    <!-- LEFT BEAM — outer red glow (wide polygon) -->
+    <polygon points="91,71 105,75 68,194 56,190" fill="#CC0000" opacity="0.5"/>
+    <!-- LEFT BEAM — mid crimson layer -->
+    <polygon points="94,71 103,75 66,193 59,190" fill="#FF2020" opacity="0.7"/>
+    <!-- LEFT BEAM — white-hot core -->
+    <polygon points="96,72 101,74 64,192 62,190" fill="#FFFFFF" opacity="0.85"/>
+    <!-- LEFT BEAM — bright edge highlight -->
+    <polygon points="97,72 100,74 63,191 63,191" fill="#FFCCCC" opacity="0.6"/>
+
+    <!-- RIGHT BEAM — outer red glow (wide polygon) -->
+    <polygon points="119,71 133,75 158,190 146,194" fill="#CC0000" opacity="0.5"/>
+    <!-- RIGHT BEAM — mid crimson layer -->
+    <polygon points="121,71 131,75 156,190 149,193" fill="#FF2020" opacity="0.7"/>
+    <!-- RIGHT BEAM — white-hot core -->
+    <polygon points="123,72 128,74 152,190 150,192" fill="#FFFFFF" opacity="0.85"/>
+    <!-- RIGHT BEAM — bright edge highlight -->
+    <polygon points="124,72 127,74 153,191 151,191" fill="#FFCCCC" opacity="0.6"/>
+
+    <!-- Beam emitter flares at visor — where beams emerge -->
+    <ellipse cx="98" cy="73" rx="6" ry="3" fill="#FFFFFF" opacity="0.9"/>
+    <ellipse cx="126" cy="73" rx="6" ry="3" fill="#FFFFFF" opacity="0.9"/>
+    <ellipse cx="98" cy="73" rx="12" ry="6" fill="#FF2020" opacity="0.5"/>
+    <ellipse cx="126" cy="73" rx="12" ry="6" fill="#FF2020" opacity="0.5"/>
+  </g>
+
+  <!-- laser-impact: floor contact — white flash, shards, scorch -->
+  <!-- Impact zone: left beam lands ~(62,192), right beam ~(152,192) -->
+  <g class="laser-impact" opacity="0">
+    <!-- LEFT IMPACT scorch glow -->
+    <ellipse cx="62" cy="192" rx="28" ry="10" fill="url(#ds-impact-scorch)" opacity="0.9"/>
+    <!-- LEFT IMPACT — white core flash -->
+    <ellipse cx="62" cy="192" rx="8" ry="4" fill="#FFFFFF" opacity="1"/>
+    <!-- LEFT IMPACT — radiating shockwave shards -->
+    <polygon points="62,192 54,180 58,178 64,190" fill="#FF4444" opacity="0.8"/>
+    <polygon points="62,192 50,188 49,184 58,188" fill="#FF2020" opacity="0.7"/>
+    <polygon points="62,192 74,182 76,186 66,192" fill="#FF4444" opacity="0.8"/>
+    <polygon points="62,192 68,178 72,180 66,190" fill="#FFAAAA" opacity="0.6"/>
+    <polygon points="62,192 44,190 43,186 58,190" fill="#FF6666" opacity="0.5"/>
+    <!-- LEFT small debris sparks -->
+    <circle cx="50" cy="183" r="2.5" fill="#FF8888" opacity="0.8"/>
+    <circle cx="74" cy="184" r="2" fill="#FFAAAA" opacity="0.7"/>
+    <circle cx="44" cy="188" r="1.5" fill="#FF6666" opacity="0.7"/>
+
+    <!-- RIGHT IMPACT scorch glow -->
+    <ellipse cx="152" cy="192" rx="28" ry="10" fill="url(#ds-impact-scorch)" opacity="0.9"/>
+    <!-- RIGHT IMPACT — white core flash -->
+    <ellipse cx="152" cy="192" rx="8" ry="4" fill="#FFFFFF" opacity="1"/>
+    <!-- RIGHT IMPACT — radiating shockwave shards -->
+    <polygon points="152,192 144,180 148,178 154,190" fill="#FF4444" opacity="0.8"/>
+    <polygon points="152,192 164,182 166,186 156,192" fill="#FF4444" opacity="0.8"/>
+    <polygon points="152,192 140,188 139,184 148,188" fill="#FF2020" opacity="0.7"/>
+    <polygon points="152,192 158,178 162,180 156,190" fill="#FFAAAA" opacity="0.6"/>
+    <polygon points="152,192 170,190 171,186 156,190" fill="#FF6666" opacity="0.5"/>
+    <!-- RIGHT small debris sparks -->
+    <circle cx="140" cy="183" r="2.5" fill="#FF8888" opacity="0.8"/>
+    <circle cx="164" cy="184" r="2" fill="#FFAAAA" opacity="0.7"/>
+    <circle cx="170" cy="188" r="1.5" fill="#FF6666" opacity="0.7"/>
+
+    <!-- Floor scorch marks (scorched floor between impact zones) -->
+    <ellipse cx="107" cy="193" rx="50" ry="5" fill="#330000" opacity="0.5"/>
+    <ellipse cx="107" cy="193" rx="30" ry="3" fill="#220000" opacity="0.6"/>
+  </g>
+
 </svg>

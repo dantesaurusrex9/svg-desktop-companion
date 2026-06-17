@@ -30,6 +30,6 @@ Package IDs must use lowercase letters, numbers, and hyphens.
 
 ## Implementation Guardrails
 
-- Keep the UI compact, dark, and utilitarian using the notes-dark palette: `#292929`, `#1f1f1f`, `#f8f8f2`, `#d2d3d3`, and amber accent `#fcba03`.
+- Keep the UI compact, black, and utilitarian using the black palette: `#000000`, `#080809`, `#121214`, `#f5f5f2`, `#a9adb3`, and amber accent `#fcba03`.
 - Do not add a web service, marketplace backend, zip extraction, custom animation timeline engine, or broad plugin framework until explicitly requested.
 - Keep import validation local and strict: bounded SVGs only, package paths must not escape their package folders, and imported packages must load through the same runtime loader as bundled packages.

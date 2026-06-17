@@ -31,6 +31,42 @@ struct CompanionPackageTests {
     }
 
     @Test
+    func testSafeSVGMarkupAllowsEmbeddedImageDataURI() {
+        let markup = #"<svg viewBox="0 0 220 220"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==" width="220" height="220"/></svg>"#
+
+        #expect(CompanionAsset.isSafeSVGMarkup(markup))
+        #expect(CompanionAsset.isUsableCompanionSVG(markup))
+    }
+
+    @Test
+    func testSafeSVGMarkupAllowsEmbeddedJPEGDataURIInXlinkHref() {
+        let markup = #"<svg viewBox="0 0 220 220"><image xlink:href="data:image/jpeg;base64,/9j/4AAQSkZJRg==" width="220" height="220"/></svg>"#
+
+        #expect(CompanionAsset.isSafeSVGMarkup(markup))
+    }
+
+    @Test
+    func testSafeSVGMarkupRejectsRemoteHref() {
+        let markup = #"<svg viewBox="0 0 220 220"><image href="https://example.com/a.png"/></svg>"#
+
+        #expect(!CompanionAsset.isSafeSVGMarkup(markup))
+    }
+
+    @Test
+    func testSafeSVGMarkupRejectsNonImageDataURI() {
+        let markup = #"<svg viewBox="0 0 220 220"><image href="data:text/html;base64,PGh0bWw+"/></svg>"#
+
+        #expect(!CompanionAsset.isSafeSVGMarkup(markup))
+    }
+
+    @Test
+    func testSafeSVGMarkupRejectsSVGDataURI() {
+        let markup = #"<svg viewBox="0 0 220 220"><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>"#
+
+        #expect(!CompanionAsset.isSafeSVGMarkup(markup))
+    }
+
+    @Test
     func testCompanionPackageLoadsValidManifest() throws {
         let package = try makeCompanionPackage(includeThemes: true)
 
@@ -41,6 +77,44 @@ struct CompanionPackageTests {
         #expect(package.speechAnchor == NSPoint(x: 108, y: 89))
         #expect(package.bubblePlacement == .right)
         #expect(package.animationPreset == .wholeObjectReaction)
+    }
+
+    @Test
+    func testPackageSpecificAnimationPresetsAreNotRawSVGImportOptions() {
+        #expect(CompanionAnimationPreset.importableCases == [.idleOnly, .wholeObjectReaction, .legoSmash])
+        #expect(!CompanionAnimationPreset.importableCases.contains(.goldenKingOfUwu))
+    }
+
+    @Test
+    func testGoldenKingOfUwuPresetDecodesFromPersistedJSON() throws {
+        // Persisted instances with animationPreset "goldenKingOfUwu" must still decode
+        // without wiping the saved array, and must behave as wholeObjectReaction states.
+        let suiteName = "DesktopCompanionGoldenKingCompat-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        let data = """
+        [
+          {
+            "id": "persisted-lancer",
+            "packageID": "some-package",
+            "origin": { "x": 50, "y": 60 },
+            "layerMode": "desktop",
+            "speechAnchor": { "x": 110, "y": 80 },
+            "bubblePlacement": "automatic",
+            "animationPreset": "goldenKingOfUwu"
+          }
+        ]
+        """.data(using: .utf8)
+        defaults.set(data, forKey: "desktopCompanion.instances")
+
+        let instances = CompanionInstanceStore.load(userDefaults: defaults)
+
+        #expect(instances.count == 1)
+        #expect(instances.first?.id == "persisted-lancer")
+        #expect(instances.first?.animationPreset == .goldenKingOfUwu)
+
+        // goldenKingOfUwu must expose all animation states (behaves like wholeObjectReaction)
+        #expect(CompanionAnimationClip.states(for: .goldenKingOfUwu) == CompanionAnimationState.allCases)
     }
 
     @Test

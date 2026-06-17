@@ -3,36 +3,38 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var libraryController: CompanionLibraryWindowController?
+    private var shellController: AppShellWindowController?
     private var overlayControllers: [String: CompanionWindowController] = [:]
     private var typingMonitor: TypingActivityMonitor?
     private var hotKeyMonitor: GlobalHotKeyMonitor?
     private var importSheetController: CompanionSVGImportWindowController?
-    private var settingsController: CompanionSettingsWindowController?
     private var hasKeyboardAccess = true
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let libraryController = CompanionLibraryWindowController()
-        libraryController.onSpawnPackage = { [weak self] package in
+        let shellController = AppShellWindowController()
+        shellController.onSpawnPackage = { [weak self] package in
             self?.spawn(package: package)
         }
-        libraryController.onImportSVG = { [weak self] in
+        shellController.onImportSVG = { [weak self] in
             self?.importSVG()
         }
-        libraryController.onImportPackage = { [weak self] in
+        shellController.onImportPackage = { [weak self] in
             self?.importPackageFolder()
         }
-        libraryController.onOpenSettings = { [weak self] in
-            self?.openSettings()
+        shellController.activeInstanceCount = { [weak self] in
+            self?.overlayControllers.count ?? 0
         }
-        libraryController.show()
+        shellController.show()
 
-        self.libraryController = libraryController
+        self.shellController = shellController
         restoreInstances()
         refreshLibrary()
 
         let typingMonitor = TypingActivityMonitor(
             onTyping: { [weak self] in
+                guard UserDefaults.standard.object(forKey: AppUserDefaultsKeys.typingReactionsEnabled) as? Bool ?? true else {
+                    return
+                }
                 self?.overlayControllers.values.forEach { $0.playTypingReaction() }
             },
             onKeyboardAccessChanged: { [weak self] hasKeyboardAccess in
@@ -54,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        libraryController?.show()
+        shellController?.show()
         return true
     }
 
@@ -125,30 +127,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshLibrary() {
-        libraryController?.reload(
+        shellController?.reload(
             packages: CompanionPackageLoader.libraryPackages(),
             instances: overlayControllers.values.map(\.instance)
         )
     }
 
-    private func openSettings() {
-        guard let parentWindow = libraryController?.window else {
-            return
-        }
-
-        let settingsController = CompanionSettingsWindowController()
-        settingsController.onThemeSelected = { [weak self] _ in
-            self?.libraryController?.reloadTheme()
-            self?.refreshLibrary()
-        }
-        self.settingsController = settingsController
-        settingsController.beginSheet(parentWindow: parentWindow) { [weak self] in
-            self?.settingsController = nil
-        }
-    }
-
     private func importSVG() {
-        guard let parentWindow = libraryController?.window else {
+        guard let parentWindow = shellController?.window else {
             return
         }
 
@@ -212,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func importPackageFolder() {
-        guard let parentWindow = libraryController?.window else {
+        guard let parentWindow = shellController?.window else {
             return
         }
 
@@ -242,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = message
         alert.alertStyle = .warning
-        if let window = libraryController?.window {
+        if let window = shellController?.window {
             alert.beginSheetModal(for: window)
         } else {
             alert.runModal()
