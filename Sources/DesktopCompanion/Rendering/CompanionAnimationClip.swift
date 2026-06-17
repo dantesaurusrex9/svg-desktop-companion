@@ -21,7 +21,8 @@ struct CompanionAnimationClip {
         switch preset {
         case .idleOnly:
             []
-        case .wholeObjectReaction, .legoSmash, .goldenKingOfUwu:
+        case .wholeObjectReaction, .legoSmash, .goldenKingOfUwu,
+             .serpentEmpress, .voidLich, .emberKitsune, .astroMech:
             CompanionAnimationState.allCases
         }
     }
@@ -36,70 +37,109 @@ struct CompanionAnimationClip {
             return nil
         }
 
+        // Character-specific presets dispatch to their choreography handler.
+        if let handler = choreography(for: preset) {
+            let resting = handler.restingMarkup(from: markup)
+            switch state {
+            case .typing:
+                return handler.typingClip(markup: resting, renderer: renderer)
+            case .thinking:
+                return handler.thinkingClip(markup: resting, renderer: renderer)
+            case .celebrating:
+                return handler.celebratingClip(markup: resting, renderer: renderer)
+            case .raging:
+                return handler.ragingClip(markup: resting, renderer: renderer)
+            }
+        }
+
         switch state {
         case .typing:
             return typingClip(markup: markup, preset: preset, renderer: renderer)
         case .thinking:
             return thinkingClip(markup: markup, preset: preset, renderer: renderer)
+        case .celebrating:
+            return celebratingClip(markup: markup, preset: preset, renderer: renderer)
+        case .raging:
+            return ragingClip(markup: markup, preset: preset, renderer: renderer)
         }
     }
+
+    // MARK: - Resting state
+
+    static func restingMarkup(from markup: String, preset: CompanionAnimationPreset) -> String {
+        if let handler = choreography(for: preset) {
+            return handler.restingMarkup(from: markup)
+        }
+        switch preset {
+        case .idleOnly, .wholeObjectReaction, .goldenKingOfUwu:
+            return markup
+        case .legoSmash:
+            return legoRestingMarkup(from: markup)
+        default:
+            return markup
+        }
+    }
+
+    // MARK: - Clip builders (legacy presets)
 
     private static func typingClip(
         markup: String,
         preset: CompanionAnimationPreset,
         renderer: (String) -> NSImage
     ) -> CompanionAnimationClip {
-        let restingMarkup = restingMarkup(from: markup, preset: preset)
-        let windUpMarkup: String
-        let strikeMarkup: String
-        let flareMarkup: String
+        let resting = restingMarkup(from: markup, preset: preset)
 
         switch preset {
-        case .idleOnly, .wholeObjectReaction:
-            windUpMarkup = markup
-            strikeMarkup = markup
-            flareMarkup = markup
+        case .idleOnly, .wholeObjectReaction, .goldenKingOfUwu:
+            return CompanionAnimationClip(
+                resting: renderer(resting),
+                frames: [CompanionAnimationFrame(image: renderer(markup), delay: 0)],
+                duration: 0.30,
+                layerAnimation: typingLayerAnimation()
+            )
+
         case .legoSmash:
-            windUpMarkup = frameMarkup(from: markup, armRotation: -160, impactOpacity: 0)
-            strikeMarkup = frameMarkup(from: markup, armRotation: 15, impactOpacity: 1)
-            flareMarkup = frameMarkup(from: markup, armRotation: -22, impactOpacity: 1)
-        case .goldenKingOfUwu:
-            windUpMarkup = goldenKingTypingMarkup(
-                from: markup,
-                gateOpacity: "0.35",
-                swordOpacity: "0.65",
-                swordTransform: "translate(-14 4) rotate(-13 139 94)",
-                flareOpacity: "0",
-                sparkOpacity: "0"
+            // Frame 1: charge-up — laser-charge builds at visor
+            let chargeUp = SVGFrameBuilder(markup: resting)
+                .set(class: "laser-charge", attr: "opacity", value: "1")
+                .set(class: "laser-beams", attr: "opacity", value: "0")
+                .set(class: "laser-impact", attr: "opacity", value: "0")
+                .markup
+
+            // Frame 2: full blast — beams + impact explode
+            let blast = SVGFrameBuilder(markup: resting)
+                .set(class: "laser-charge", attr: "opacity", value: "0.45")
+                .set(class: "laser-beams", attr: "opacity", value: "1")
+                .set(class: "laser-impact", attr: "opacity", value: "1")
+                .set(class: "floor-crack", attr: "opacity", value: "1")
+                .markup
+
+            // Frame 3: decay — beams fade, impact lingers
+            let decay = SVGFrameBuilder(markup: resting)
+                .set(class: "laser-charge", attr: "opacity", value: "0")
+                .set(class: "laser-beams", attr: "opacity", value: "0.5")
+                .set(class: "laser-impact", attr: "opacity", value: "1")
+                .markup
+
+            return CompanionAnimationClip(
+                resting: renderer(resting),
+                frames: [
+                    .init(image: renderer(chargeUp), delay: 0),
+                    .init(image: renderer(blast), delay: 0.08),
+                    .init(image: renderer(decay), delay: 0.19)
+                ],
+                duration: 0.34,
+                layerAnimation: laserFiringLayerAnimation()
             )
-            strikeMarkup = goldenKingTypingMarkup(
-                from: markup,
-                gateOpacity: "0.8",
-                swordOpacity: "1",
-                swordTransform: "translate(-6 -3) rotate(-8 139 94)",
-                flareOpacity: "0.8",
-                sparkOpacity: "0.65"
-            )
-            flareMarkup = goldenKingTypingMarkup(
-                from: markup,
-                gateOpacity: "1",
-                swordOpacity: "1",
-                swordTransform: "translate(4 -8) rotate(-4 139 94)",
-                flareOpacity: "1",
-                sparkOpacity: "1"
+
+        default:
+            return CompanionAnimationClip(
+                resting: renderer(resting),
+                frames: [CompanionAnimationFrame(image: renderer(markup), delay: 0)],
+                duration: 0.30,
+                layerAnimation: typingLayerAnimation()
             )
         }
-
-        return CompanionAnimationClip(
-            resting: renderer(restingMarkup),
-            frames: [
-                CompanionAnimationFrame(image: renderer(windUpMarkup), delay: 0),
-                CompanionAnimationFrame(image: renderer(strikeMarkup), delay: 0.07),
-                CompanionAnimationFrame(image: renderer(flareMarkup), delay: 0.16)
-            ],
-            duration: 0.30,
-            layerAnimation: preset == .goldenKingOfUwu ? goldenKingTypingLayerAnimation() : typingLayerAnimation()
-        )
     }
 
     private static func thinkingClip(
@@ -107,199 +147,87 @@ struct CompanionAnimationClip {
         preset: CompanionAnimationPreset,
         renderer: (String) -> NSImage
     ) -> CompanionAnimationClip {
-        let restingMarkup = restingMarkup(from: markup, preset: preset)
-        let activeMarkup: String
-        switch preset {
-        case .goldenKingOfUwu:
-            activeMarkup = goldenKingThinkingMarkup(from: markup)
-        case .idleOnly, .wholeObjectReaction, .legoSmash:
-            activeMarkup = restingMarkup
-        }
+        let resting = restingMarkup(from: markup, preset: preset)
 
-        return CompanionAnimationClip(
-            resting: renderer(restingMarkup),
-            frames: [CompanionAnimationFrame(image: renderer(activeMarkup), delay: 0)],
-            duration: 1.25,
-            layerAnimation: thinkingLayerAnimation()
-        )
-    }
-
-    static func restingMarkup(from markup: String, preset: CompanionAnimationPreset) -> String {
         switch preset {
-        case .idleOnly, .wholeObjectReaction:
-            markup
         case .legoSmash:
-            frameMarkup(from: markup, armRotation: -145, impactOpacity: 0)
-        case .goldenKingOfUwu:
-            goldenKingRestingMarkup(from: markup)
+            // Dark Sentinel: brooding laser-charge visor shimmer at low opacity,
+            // slow forward-lean loop — distinct from the shared thinkingLayerAnimation.
+            let shimmer = SVGFrameBuilder(markup: resting)
+                .set(class: "laser-charge", attr: "opacity", value: "0.3")
+                .markup
+            return CompanionAnimationClip(
+                resting: renderer(resting),
+                frames: [
+                    .init(image: renderer(shimmer), delay: 0),
+                    .init(image: renderer(resting), delay: 0.5)
+                ],
+                duration: 1.40,
+                layerAnimation: darkSentinelThinkingLayerAnimation()
+            )
+        default:
+            return CompanionAnimationClip(
+                resting: renderer(resting),
+                frames: [.init(image: renderer(resting), delay: 0)],
+                duration: 1.25,
+                layerAnimation: thinkingLayerAnimation()
+            )
         }
     }
 
-    private static func frameMarkup(from markup: String, armRotation: Int, impactOpacity: Int) -> String {
-        var frame = markup
-        frame = setGroupAttribute(
-            in: frame,
-            className: "lego-smash-arm",
-            attributeName: "transform",
-            value: "rotate(\(armRotation) 88 116)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "floor-crack",
-            attributeName: "opacity",
-            value: "\(impactOpacity)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "impact-lines",
-            attributeName: "opacity",
-            value: "\(impactOpacity)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "pixel-fire",
-            attributeName: "opacity",
-            value: "\(impactOpacity)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "pixel-sparks",
-            attributeName: "opacity",
-            value: "\(impactOpacity)"
-        )
-        return frame
+    private static func celebratingClip(
+        markup: String,
+        preset: CompanionAnimationPreset,
+        renderer: (String) -> NSImage
+    ) -> CompanionAnimationClip {
+        let resting = restingMarkup(from: markup, preset: preset)
+        return SharedFrameBuilders.celebratingClip(restingMarkup: resting, renderer: renderer)
     }
 
-    private static func goldenKingRestingMarkup(from markup: String) -> String {
-        var frame = markup
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-thinking-hand",
-            attributeName: "transform",
-            value: "translate(10 15)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-thought-glint",
-            attributeName: "opacity",
-            value: "0"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-portal",
-            attributeName: "opacity",
-            value: "0"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-sword",
-            attributeName: "opacity",
-            value: "0"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-flare",
-            attributeName: "opacity",
-            value: "0"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-sparks",
-            attributeName: "opacity",
-            value: "0"
-        )
-        return frame
+    private static func ragingClip(
+        markup: String,
+        preset: CompanionAnimationPreset,
+        renderer: (String) -> NSImage
+    ) -> CompanionAnimationClip {
+        let resting = restingMarkup(from: markup, preset: preset)
+        return SharedFrameBuilders.ragingClip(restingMarkup: resting, renderer: renderer)
     }
 
-    private static func goldenKingThinkingMarkup(from markup: String) -> String {
-        var frame = goldenKingRestingMarkup(from: markup)
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-thinking-hand",
-            attributeName: "transform",
-            value: "translate(28 -36)"
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-thought-glint",
-            attributeName: "opacity",
-            value: "1"
-        )
-        return frame
+    // MARK: - Per-preset markup helpers
+
+    private static func legoRestingMarkup(from markup: String) -> String {
+        SVGFrameBuilder(markup: markup)
+            .set(class: "lego-smash-arm", attr: "transform", value: "rotate(-145 88 116)")
+            .set(class: "floor-crack", attr: "opacity", value: "0")
+            .set(class: "impact-lines", attr: "opacity", value: "0")
+            .set(class: "pixel-fire", attr: "opacity", value: "0")
+            .set(class: "pixel-sparks", attr: "opacity", value: "0")
+            .set(class: "laser-charge", attr: "opacity", value: "0")
+            .set(class: "laser-beams", attr: "opacity", value: "0")
+            .set(class: "laser-impact", attr: "opacity", value: "0")
+            .markup
     }
 
-    private static func goldenKingTypingMarkup(
-        from markup: String,
-        gateOpacity: String,
-        swordOpacity: String,
-        swordTransform: String,
-        flareOpacity: String,
-        sparkOpacity: String
-    ) -> String {
-        var frame = goldenKingRestingMarkup(from: markup)
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-portal",
-            attributeName: "opacity",
-            value: gateOpacity
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-sword",
-            attributeName: "opacity",
-            value: swordOpacity
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-sword",
-            attributeName: "transform",
-            value: swordTransform
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-flare",
-            attributeName: "opacity",
-            value: flareOpacity
-        )
-        frame = setGroupAttribute(
-            in: frame,
-            className: "golden-gate-sparks",
-            attributeName: "opacity",
-            value: sparkOpacity
-        )
-        return frame
-    }
+    // MARK: - Layer animations (legacy presets)
 
     private static func typingLayerAnimation() -> CAKeyframeAnimation {
-        let animation = CAKeyframeAnimation(keyPath: "transform")
-        animation.values = [
-            transform(y: 0, rotation: 0, scaleY: 1),
-            transform(y: -10, rotation: 3, scaleY: 1),
-            transform(y: 19, rotation: -5, scaleY: 0.94),
-            transform(y: 0, rotation: 0, scaleY: 1)
-        ]
-        animation.keyTimes = [0, 0.2, 0.48, 1]
-        animation.duration = 0.30
-        animation.timingFunctions = [
-            CAMediaTimingFunction(controlPoints: 0.18, 0.9, 0.28, 1),
-            CAMediaTimingFunction(controlPoints: 0.22, 0.84, 0.26, 1),
-            CAMediaTimingFunction(name: .easeOut)
-        ]
-        return animation
+        SharedLayerAnimations.typing()
     }
 
-    private static func goldenKingTypingLayerAnimation() -> CAKeyframeAnimation {
+    private static func laserFiringLayerAnimation() -> CAKeyframeAnimation {
+        // Firing recoil: slight rise and backward tilt as charge builds,
+        // then a sharp settle with tiny forward lean on blast, returning to identity.
         let animation = CAKeyframeAnimation(keyPath: "transform")
         animation.values = [
-            transform(y: 0, rotation: 0, scaleY: 1),
-            transform(y: -4, rotation: -1, scaleY: 1.01),
-            transform(y: -7, rotation: 2, scaleY: 1),
-            transform(y: 0, rotation: 0, scaleY: 1)
+            AnimationTransform.make(y: 0, rotation: 0, scaleY: 1),
+            AnimationTransform.make(y: -3, rotation: -2, scaleY: 1.01),
+            AnimationTransform.make(y: -1, rotation: 1.5, scaleY: 0.99),
+            AnimationTransform.make(y: 0, rotation: 0, scaleY: 1)
         ]
-        animation.keyTimes = [0, 0.26, 0.58, 1]
-        animation.duration = 0.30
+        animation.keyTimes = [0, 0.24, 0.56, 1]
+        animation.duration = 0.34
         animation.timingFunctions = [
-            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeIn),
             CAMediaTimingFunction(controlPoints: 0.18, 0.9, 0.28, 1),
             CAMediaTimingFunction(name: .easeOut)
         ]
@@ -307,43 +235,56 @@ struct CompanionAnimationClip {
     }
 
     private static func thinkingLayerAnimation() -> CAKeyframeAnimation {
-        let animation = CAKeyframeAnimation(keyPath: "transform")
-        animation.values = [
-            transform(y: 0, rotation: 0, scaleY: 1),
-            transform(y: -7, rotation: -2, scaleY: 1.02),
-            transform(y: -2, rotation: 2, scaleY: 0.99),
-            transform(y: -5, rotation: -1, scaleY: 1.01),
-            transform(y: 0, rotation: 0, scaleY: 1)
-        ]
-        animation.keyTimes = [0, 0.24, 0.52, 0.76, 1]
-        animation.duration = 1.25
-        animation.timingFunctions = [
-            CAMediaTimingFunction(name: .easeInEaseOut),
-            CAMediaTimingFunction(name: .easeInEaseOut),
-            CAMediaTimingFunction(name: .easeInEaseOut),
-            CAMediaTimingFunction(name: .easeInEaseOut)
-        ]
-        return animation
+        SharedLayerAnimations.thinking()
     }
 
-    private static func transform(y: CGFloat, rotation degrees: CGFloat, scaleY: CGFloat) -> CATransform3D {
-        var transform = CATransform3DIdentity
-        transform = CATransform3DTranslate(transform, 0, y, 0)
-        transform = CATransform3DRotate(transform, degrees * .pi / 180, 0, 0, 1)
-        transform = CATransform3DScale(transform, 1, scaleY, 1)
-        return transform
+    // Dark Sentinel brooding forward-lean thinking — slow, heavy, menacing
+    private static func darkSentinelThinkingLayerAnimation() -> CAKeyframeAnimation {
+        let a = CAKeyframeAnimation(keyPath: "transform")
+        a.values = [
+            AnimationTransform.make(y: 0, rotation: 0, scaleY: 1),
+            AnimationTransform.make(y: -3, rotation: -4, scaleY: 1.01),
+            AnimationTransform.make(y: -1, rotation: 1, scaleY: 1.0),
+            AnimationTransform.make(y: -4, rotation: -3, scaleY: 1.01),
+            AnimationTransform.make(y: 0, rotation: 0, scaleY: 1)
+        ]
+        a.keyTimes = [0, 0.28, 0.54, 0.78, 1]
+        a.duration = 1.40
+        a.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 4)
+        return a
+    }
+}
+
+// MARK: - SVGFrameBuilder
+
+/// Chains SVG attribute mutations on `<g class="…">` tags for animation frame construction.
+struct SVGFrameBuilder {
+    private(set) var markup: String
+
+    init(markup: String) {
+        self.markup = markup
     }
 
-    private static func setGroupAttribute(
-        in markup: String,
+    @discardableResult
+    func set(class className: String, attr attributeName: String, value: String) -> SVGFrameBuilder {
+        SVGFrameBuilder(markup: Self.applyMutation(
+            to: markup,
+            className: className,
+            attributeName: attributeName,
+            value: value
+        ))
+    }
+
+    private static func applyMutation(
+        to markup: String,
         className: String,
         attributeName: String,
         value: String
     ) -> String {
-        let escapedClassName = NSRegularExpression.escapedPattern(for: className)
-        let pattern = #"<g\b(?=[^>]*\bclass=["'][^"']*\b"# + escapedClassName + #"\b[^"']*["'])[^>]*>"#
+        let escapedClass = NSRegularExpression.escapedPattern(for: className)
+        let groupPattern = #"<g\b(?=[^>]*\bclass=["'][^"']*\b"# + escapedClass + #"\b[^"']*["'])[^>]*>"#
 
-        guard let groupRegex = try? NSRegularExpression(pattern: pattern) else {
+        guard let groupRegex = try? NSRegularExpression(pattern: groupPattern) else {
             return markup
         }
 
@@ -351,31 +292,35 @@ struct CompanionAnimationClip {
             in: markup,
             range: NSRange(markup.startIndex..<markup.endIndex, in: markup)
         )
-
         guard !matches.isEmpty else {
             return markup
         }
 
-        let attributePattern = #"\s+"# + NSRegularExpression.escapedPattern(for: attributeName) + #"=["'][^"']*["']"#
-        var updatedMarkup = markup
+        let attrPattern = #"\s+"# + NSRegularExpression.escapedPattern(for: attributeName) + #"=["'][^"']*["']"#
+        var result = markup
         for match in matches.reversed() {
-            guard let range = Range(match.range, in: updatedMarkup) else {
-                continue
-            }
-
-            let originalTag = String(updatedMarkup[range])
+            guard let range = Range(match.range, in: result) else { continue }
+            let originalTag = String(result[range])
             let isSelfClosing = originalTag.hasSuffix("/>")
-            let trimmedTag = String(originalTag.dropLast(isSelfClosing ? 2 : 1))
+            let trimmed = String(originalTag.dropLast(isSelfClosing ? 2 : 1))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let cleanedTag = trimmedTag.replacingOccurrences(
-                of: attributePattern,
-                with: "",
-                options: .regularExpression
-            )
+                .replacingOccurrences(of: attrPattern, with: "", options: .regularExpression)
             let closing = isSelfClosing ? "/>" : ">"
-            updatedMarkup.replaceSubrange(range, with: #"\#(cleanedTag) \#(attributeName)="\#(value)"\#(closing)"#)
+            result.replaceSubrange(range, with: #"\#(trimmed) \#(attributeName)="\#(value)"\#(closing)"#)
         }
+        return result
+    }
+}
 
-        return updatedMarkup
+// MARK: - AnimationTransform
+
+/// Builds CATransform3D values for layer animations.
+enum AnimationTransform {
+    static func make(y: CGFloat, rotation degrees: CGFloat, scaleY: CGFloat) -> CATransform3D {
+        var t = CATransform3DIdentity
+        t = CATransform3DTranslate(t, 0, y, 0)
+        t = CATransform3DRotate(t, degrees * .pi / 180, 0, 0, 1)
+        t = CATransform3DScale(t, 1, scaleY, 1)
+        return t
     }
 }

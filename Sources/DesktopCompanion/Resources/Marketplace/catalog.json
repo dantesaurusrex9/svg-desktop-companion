@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "companions": [
+    {
+      "id": "astro-mech",
+      "displayName": "Astro Mech",
+      "tagline": "Small frame, heavy ordnance.",
+      "manifest": "astro-mech/companion.json",
+      "svg": "astro-mech/companion.svg"
+    }
+  ]
+}

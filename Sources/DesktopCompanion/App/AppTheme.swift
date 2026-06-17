@@ -63,13 +63,13 @@ enum AppTheme {
         switch preset {
         case .notesDark:
             AppThemePalette(
-                background: NSColor(calibratedRed: 0x00 / 255, green: 0x00 / 255, blue: 0x00 / 255, alpha: 1),
-                backgroundDark: NSColor(calibratedRed: 0x08 / 255, green: 0x08 / 255, blue: 0x09 / 255, alpha: 1),
-                border: NSColor(calibratedRed: 0x24 / 255, green: 0x24 / 255, blue: 0x26 / 255, alpha: 1),
-                row: NSColor(calibratedRed: 0x12 / 255, green: 0x12 / 255, blue: 0x14 / 255, alpha: 1),
-                rowSecondary: NSColor(calibratedRed: 0x2A / 255, green: 0x2A / 255, blue: 0x2D / 255, alpha: 1),
-                text: NSColor(calibratedRed: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF2 / 255, alpha: 1),
-                secondaryText: NSColor(calibratedRed: 0xA9 / 255, green: 0xAD / 255, blue: 0xB3 / 255, alpha: 1),
+                background: NSColor(calibratedRed: 0x12 / 255, green: 0x12 / 255, blue: 0x12 / 255, alpha: 1),
+                backgroundDark: NSColor(calibratedRed: 0x0A / 255, green: 0x0A / 255, blue: 0x0A / 255, alpha: 1),
+                border: NSColor(calibratedRed: 0x2A / 255, green: 0x2A / 255, blue: 0x2A / 255, alpha: 1),
+                row: NSColor(calibratedRed: 0x1E / 255, green: 0x1E / 255, blue: 0x1E / 255, alpha: 1),
+                rowSecondary: NSColor(calibratedRed: 0x2A / 255, green: 0x2A / 255, blue: 0x2A / 255, alpha: 1),
+                text: NSColor(calibratedRed: 0xFF / 255, green: 0xFF / 255, blue: 0xFF / 255, alpha: 1),
+                secondaryText: NSColor(calibratedRed: 0xB3 / 255, green: 0xB3 / 255, blue: 0xB3 / 255, alpha: 1),
                 accent: NSColor(calibratedRed: 0xFC / 255, green: 0xBA / 255, blue: 0x03 / 255, alpha: 1)
             )
         case .graphiteDark:
@@ -149,10 +149,12 @@ enum AppTheme {
         target: AnyObject?,
         action: Selector?,
         isEnabled: Bool = true,
-        fillColor: NSColor = AppTheme.row
+        fillColor: NSColor = AppTheme.row,
+        contentAlignment: AppButtonContentAlignment = .leading,
+        iconOnly: Bool = false
     ) -> NSButton {
-        roundedButton(
-            title: title,
+        let button = roundedButton(
+            title: iconOnly ? "" : title,
             systemSymbolName: systemSymbolName,
             target: target,
             action: action,
@@ -160,9 +162,16 @@ enum AppTheme {
             fillColor: fillColor,
             titleColor: text,
             disabledTitleColor: secondaryText,
-            contentAlignment: .leading,
-            height: AppLayout.sidebarItemHeight
+            contentAlignment: contentAlignment,
+            height: AppLayout.sidebarItemHeight,
+            iconSize: iconOnly ? AppLayout.sidebarIconSize : AppLayout.buttonIconSize
         )
+        if iconOnly {
+            button.imagePosition = .imageOnly
+            button.toolTip = title
+            button.setAccessibilityLabel(title)
+        }
+        return button
     }
 
     static func iconButton(
@@ -183,9 +192,48 @@ enum AppTheme {
     static func styleField(_ field: NSTextField) {
         field.font = AppTypography.field
         field.textColor = text
-        field.backgroundColor = backgroundDark
+        field.backgroundColor = row
         field.drawsBackground = true
-        field.isBezeled = true
+        field.isBezeled = false
+        field.isBordered = false
+        field.focusRingType = .none
+        field.wantsLayer = true
+        field.layer?.backgroundColor = row.cgColor
+        field.layer?.borderColor = border.cgColor
+        field.layer?.borderWidth = 1
+        field.layer?.cornerRadius = AppLayout.roundedCornerRadius
+    }
+
+    static func pillField(placeholder: String) -> (container: NSView, field: NSTextField) {
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.backgroundColor = row.cgColor
+        container.layer?.borderColor = border.cgColor
+        container.layer?.borderWidth = 1
+        container.layer?.cornerRadius = AppLayout.roundedCornerRadius
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        let field = NSTextField()
+        field.font = AppTypography.field
+        field.textColor = text
+        field.placeholderString = placeholder
+        field.backgroundColor = .clear
+        field.drawsBackground = false
+        field.isBezeled = false
+        field.isBordered = false
+        field.focusRingType = .none
+        field.translatesAutoresizingMaskIntoConstraints = false
+
+        container.addSubview(field)
+        NSLayoutConstraint.activate([
+            container.heightAnchor.constraint(equalToConstant: AppLayout.buttonHeight),
+            field.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppLayout.buttonHorizontalPadding),
+            field.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppLayout.buttonHorizontalPadding),
+            field.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            field.heightAnchor.constraint(equalToConstant: 22)
+        ])
+
+        return (container, field)
     }
 
     private static func roundedButton(
@@ -200,7 +248,8 @@ enum AppTheme {
         borderColor: NSColor = AppTheme.border,
         contentAlignment: AppButtonContentAlignment,
         font: NSFont = AppTypography.button,
-        height: CGFloat
+        height: CGFloat,
+        iconSize: CGFloat = AppLayout.buttonIconSize
     ) -> NSButton {
         let button = NSButton(frame: .zero)
         let cell = AppRoundedButtonCell(textCell: title)
@@ -210,6 +259,7 @@ enum AppTheme {
         cell.disabledTitleColor = disabledTitleColor
         cell.contentAlignment = contentAlignment
         cell.font = font
+        cell.iconSize = iconSize
 
         button.cell = cell
         button.title = title
@@ -234,7 +284,7 @@ enum AppTheme {
     }
 }
 
-private enum AppButtonContentAlignment {
+enum AppButtonContentAlignment {
     case leading
     case center
 
@@ -248,7 +298,7 @@ private enum AppButtonContentAlignment {
     }
 }
 
-private final class AppRoundedButtonCell: NSButtonCell {
+final class AppRoundedButtonCell: NSButtonCell {
     var fillColor = NSColor.clear
     var borderColor = NSColor.clear
     var titleColor = NSColor.labelColor
@@ -384,6 +434,14 @@ class RoundedPanelView: NSView {
         }
     }
 
+    // When true, shows a slightly lifted background.
+    var isHovered: Bool = false {
+        didSet {
+            guard oldValue != isHovered else { return }
+            applyHoverState()
+        }
+    }
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setup()
@@ -397,8 +455,30 @@ class RoundedPanelView: NSView {
     private func setup() {
         wantsLayer = true
         layer?.backgroundColor = fillColor.cgColor
-        layer?.borderColor = AppTheme.border.cgColor
+        layer?.borderColor = NSColor.white.withAlphaComponent(0.06).cgColor
         layer?.borderWidth = 1
         layer?.cornerRadius = AppLayout.roundedCornerRadius
+    }
+
+    private func applyHoverState() {
+        guard let layer else { return }
+        let borderColor = NSColor.white.withAlphaComponent(0.06).cgColor
+        let bgColor = isHovered ? AppTheme.rowSecondary.cgColor : fillColor.cgColor
+        let borderAnim = CABasicAnimation(keyPath: "borderColor")
+        borderAnim.fromValue = layer.borderColor
+        borderAnim.toValue = borderColor
+        borderAnim.duration = 0.15
+        borderAnim.fillMode = .forwards
+        borderAnim.isRemovedOnCompletion = false
+        let bgAnim = CABasicAnimation(keyPath: "backgroundColor")
+        bgAnim.fromValue = layer.backgroundColor
+        bgAnim.toValue = bgColor
+        bgAnim.duration = 0.15
+        bgAnim.fillMode = .forwards
+        bgAnim.isRemovedOnCompletion = false
+        layer.add(borderAnim, forKey: "hoverBorder")
+        layer.add(bgAnim, forKey: "hoverBg")
+        layer.borderColor = borderColor
+        layer.backgroundColor = bgColor
     }
 }

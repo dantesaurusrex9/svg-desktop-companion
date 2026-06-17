@@ -19,6 +19,7 @@ final class CompanionContentView: NSView {
     var layerMode: CompanionLayerMode = .desktop
     var conversationThemes: [ConversationThemeSummary] = []
     var selectedConversationThemeID: String?
+    var companionDisplayName: String = ""
 
     init(
         frame frameRect: NSRect,
@@ -115,50 +116,103 @@ final class CompanionContentView: NSView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        let previewItem = NSMenuItem(title: "Preview Animation", action: nil, keyEquivalent: "")
-        let previewMenu = NSMenu()
+        menu.autoenablesItems = false
+
+        // ── Header ──────────────────────────────────────────────────────────────
+        let headerItem = NSMenuItem()
+        headerItem.isEnabled = false
+        let headerTitle = NSMutableAttributedString()
+        let nameAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 13, weight: .bold),
+            .foregroundColor: NSColor(calibratedRed: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF2 / 255, alpha: 1)
+        ]
+        let detailAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor(calibratedRed: 0xA9 / 255, green: 0xAD / 255, blue: 0xB3 / 255, alpha: 1)
+        ]
+        headerTitle.append(NSAttributedString(string: companionDisplayName.isEmpty ? "Companion" : companionDisplayName, attributes: nameAttributes))
+        headerTitle.append(NSAttributedString(string: "\n\(layerMode.title)", attributes: detailAttributes))
+        headerItem.attributedTitle = headerTitle
+        menu.addItem(headerItem)
+
+        menu.addItem(.separator())
+
+        // ── Chat ────────────────────────────────────────────────────────────────
+        let chatItem = NSMenuItem(title: "Chat", action: #selector(conversateRequested), keyEquivalent: "")
+        chatItem.target = self
+        chatItem.isEnabled = true
+        chatItem.image = menuSymbol("bubble.left.and.bubble.right.fill")
+        menu.addItem(chatItem)
+
+        // ── Animations submenu ──────────────────────────────────────────────────
+        let animationsItem = NSMenuItem(title: "Animations", action: nil, keyEquivalent: "")
+        animationsItem.image = menuSymbol("sparkles")
+        let animationsMenu = NSMenu()
+        animationsMenu.autoenablesItems = false
         let supportedStates = svgView.supportedAnimationStates
         for state in CompanionAnimationState.allCases {
             let stateItem = NSMenuItem(title: state.title, action: #selector(previewAnimationRequested(_:)), keyEquivalent: "")
             stateItem.target = self
             stateItem.representedObject = state.rawValue
             stateItem.isEnabled = supportedStates.contains(state)
-            previewMenu.addItem(stateItem)
+            stateItem.image = menuSymbol(animationSymbolName(for: state))
+            animationsMenu.addItem(stateItem)
         }
-        previewItem.submenu = previewMenu
-        menu.addItem(previewItem)
+        animationsItem.submenu = animationsMenu
+        menu.addItem(animationsItem)
 
-        let reloadItem = NSMenuItem(title: "Reload SVG", action: #selector(reloadRequested), keyEquivalent: "r")
-        reloadItem.target = self
-        menu.addItem(reloadItem)
+        menu.addItem(.separator())
 
-        let conversateItem = NSMenuItem(title: "Conversate", action: #selector(conversateRequested), keyEquivalent: "")
-        conversateItem.target = self
-        menu.addItem(conversateItem)
-
-        let reloadBubbleThemeItem = NSMenuItem(title: "Reload Overlay Theme", action: #selector(reloadConversationThemeRequested), keyEquivalent: "")
-        reloadBubbleThemeItem.target = self
-        menu.addItem(reloadBubbleThemeItem)
+        // ── Appearance section ──────────────────────────────────────────────────
+        let appearanceSectionItem = NSMenuItem()
+        appearanceSectionItem.isEnabled = false
+        let sectionAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 10.5, weight: .medium),
+            .foregroundColor: NSColor(calibratedRed: 0xA9 / 255, green: 0xAD / 255, blue: 0xB3 / 255, alpha: 1),
+            .kern: 0.8 as NSNumber
+        ]
+        appearanceSectionItem.attributedTitle = NSAttributedString(string: "APPEARANCE", attributes: sectionAttributes)
+        menu.addItem(appearanceSectionItem)
 
         let bubbleThemeItem = NSMenuItem(title: "Overlay Theme", action: nil, keyEquivalent: "")
+        bubbleThemeItem.image = menuSymbol("paintpalette.fill")
         let bubbleThemeMenu = NSMenu()
+        bubbleThemeMenu.autoenablesItems = false
         for theme in conversationThemes {
             let themeItem = NSMenuItem(title: theme.displayName, action: #selector(conversationThemeRequested(_:)), keyEquivalent: "")
             themeItem.target = self
             themeItem.representedObject = theme.id
             themeItem.state = theme.id == selectedConversationThemeID ? .on : .off
+            themeItem.isEnabled = true
             bubbleThemeMenu.addItem(themeItem)
         }
         bubbleThemeItem.submenu = bubbleThemeMenu
         menu.addItem(bubbleThemeItem)
 
+        let reloadBubbleThemeItem = NSMenuItem(title: "Reload Overlay Theme", action: #selector(reloadConversationThemeRequested), keyEquivalent: "")
+        reloadBubbleThemeItem.target = self
+        reloadBubbleThemeItem.isEnabled = true
+        reloadBubbleThemeItem.image = menuSymbol("arrow.clockwise")
+        menu.addItem(reloadBubbleThemeItem)
+
+        let reloadArtworkItem = NSMenuItem(title: "Reload Artwork", action: #selector(reloadRequested), keyEquivalent: "r")
+        reloadArtworkItem.target = self
+        reloadArtworkItem.isEnabled = true
+        reloadArtworkItem.image = menuSymbol("arrow.triangle.2.circlepath")
+        menu.addItem(reloadArtworkItem)
+
+        // ── Layer submenu ───────────────────────────────────────────────────────
         let layerItem = NSMenuItem(title: "Layer", action: nil, keyEquivalent: "")
+        layerItem.image = menuSymbol("square.3.layers.3d")
         let layerMenu = NSMenu()
+        layerMenu.autoenablesItems = false
         for mode in CompanionLayerMode.allCases {
             let modeItem = NSMenuItem(title: mode.title, action: #selector(layerModeRequested(_:)), keyEquivalent: "")
             modeItem.target = self
             modeItem.representedObject = mode.rawValue
             modeItem.state = mode == layerMode ? .on : .off
+            modeItem.isEnabled = true
+            modeItem.image = menuSymbol(layerSymbolName(for: mode))
             layerMenu.addItem(modeItem)
         }
         layerItem.submenu = layerMenu
@@ -166,14 +220,67 @@ final class CompanionContentView: NSView {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Remove Companion", action: #selector(closeRequested), keyEquivalent: "w")
-        quitItem.target = self
-        menu.addItem(quitItem)
+        // ── Remove ──────────────────────────────────────────────────────────────
+        let removeItem = NSMenuItem(title: "Remove Companion", action: #selector(closeRequested), keyEquivalent: "w")
+        removeItem.target = self
+        removeItem.isEnabled = true
+        removeItem.image = menuSymbol("trash.fill")
+        let removeAttributes: [NSAttributedString.Key: Any] = [
+            .foregroundColor: NSColor.systemRed,
+            .font: NSFont.menuFont(ofSize: 0)
+        ]
+        removeItem.attributedTitle = NSAttributedString(string: "Remove Companion", attributes: removeAttributes)
+        menu.addItem(removeItem)
+
         return menu
+    }
+
+    // MARK: - Menu helpers
+
+    private func menuSymbol(_ name: String) -> NSImage? {
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else {
+            return nil
+        }
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+        return image.withSymbolConfiguration(config)
+    }
+
+    private func animationSymbolName(for state: CompanionAnimationState) -> String {
+        switch state {
+        case .typing:
+            return "keyboard.fill"
+        case .thinking:
+            return "brain.head.profile"
+        case .celebrating:
+            if NSImage(systemSymbolName: "party.popper.fill", accessibilityDescription: nil) != nil {
+                return "party.popper.fill"
+            }
+            return "star.fill"
+        case .raging:
+            return "bolt.fill"
+        }
+    }
+
+    private func layerSymbolName(for mode: CompanionLayerMode) -> String {
+        switch mode {
+        case .desktop:
+            if NSImage(systemSymbolName: "macwindow.on.rectangle", accessibilityDescription: nil) != nil {
+                return "macwindow.on.rectangle"
+            }
+            return "macwindow"
+        case .floating:
+            return "rectangle.stack"
+        case .alwaysOnTop:
+            return "pin.fill"
+        }
     }
 
     func playTypingReaction() {
         svgView.playAnimation(.typing)
+    }
+
+    func playAnimation(_ state: CompanionAnimationState) {
+        svgView.playAnimation(state)
     }
 
     func setLoopingAnimation(_ state: CompanionAnimationState?) {

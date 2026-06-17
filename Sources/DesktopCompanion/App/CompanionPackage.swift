@@ -26,6 +26,10 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
     case wholeObjectReaction
     case legoSmash
     case goldenKingOfUwu
+    case serpentEmpress
+    case voidLich
+    case emberKitsune
+    case astroMech
 
     var title: String {
         switch self {
@@ -37,6 +41,14 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
             "LEGO Smash"
         case .goldenKingOfUwu:
             "Lancer"
+        case .serpentEmpress:
+            "Serpent Empress"
+        case .voidLich:
+            "Void Lich"
+        case .emberKitsune:
+            "Ember Kitsune"
+        case .astroMech:
+            "Astro Mech"
         }
     }
 
@@ -48,6 +60,8 @@ enum CompanionAnimationPreset: String, Codable, CaseIterable {
 enum CompanionAnimationState: String, CaseIterable {
     case typing
     case thinking
+    case celebrating
+    case raging
 
     var title: String {
         switch self {
@@ -55,6 +69,10 @@ enum CompanionAnimationState: String, CaseIterable {
             "Typing"
         case .thinking:
             "Thinking"
+        case .celebrating:
+            "Celebrating"
+        case .raging:
+            "Raging"
         }
     }
 }
@@ -368,6 +386,50 @@ enum CompanionPackageInstaller {
         )
 
         return try CompanionPackageLoader.loadPackage(from: packageDirectory, fileManager: fileManager)
+    }
+
+    /// Replace an already-installed package with a new source folder.
+    /// The existing installed folder is removed only after the new copy
+    /// has been staged in a temp location, so failure leaves the old
+    /// package intact.
+    static func replacePackageFolder(
+        sourceFolderURL: URL,
+        fileManager: FileManager = .default,
+        packagesDirectory destinationPackagesDirectory: URL? = nil
+    ) throws -> CompanionPackage {
+        try validatePackageFolderHygiene(sourceFolderURL, fileManager: fileManager)
+        let sourcePackage = try CompanionPackageLoader.loadPackage(from: sourceFolderURL, fileManager: fileManager)
+        let packagesDirectory: URL
+        if let destinationPackagesDirectory {
+            packagesDirectory = destinationPackagesDirectory
+        } else {
+            packagesDirectory = try userPackagesDirectory(fileManager: fileManager)
+        }
+        let destinationURL = packagesDirectory.appendingPathComponent(sourcePackage.id, isDirectory: true)
+
+        // Stage new version to temp then atomically swap.
+        let temporaryURL = packagesDirectory
+            .appendingPathComponent(".\(sourcePackage.id)-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try fileManager.createDirectory(at: temporaryURL, withIntermediateDirectories: true)
+            try copyDeclaredPackageFiles(
+                sourcePackage: sourcePackage,
+                sourceRootURL: sourceFolderURL,
+                destinationRootURL: temporaryURL,
+                fileManager: fileManager
+            )
+            // Validate the staged copy before replacing.
+            _ = try CompanionPackageLoader.loadPackage(from: temporaryURL, fileManager: fileManager)
+            if fileManager.fileExists(atPath: destinationURL.path) {
+                try fileManager.removeItem(at: destinationURL)
+            }
+            try fileManager.moveItem(at: temporaryURL, to: destinationURL)
+        } catch {
+            try? fileManager.removeItem(at: temporaryURL)
+            throw error
+        }
+
+        return try CompanionPackageLoader.loadPackage(from: destinationURL, fileManager: fileManager)
     }
 
     static func installPackageFolder(

@@ -1,6 +1,10 @@
 import AppKit
 import QuartzCore
 
+extension Notification.Name {
+    static let conversationPreferencesChanged = Notification.Name("desktopCompanion.conversationPreferencesChanged")
+}
+
 final class ConversationBubbleWindowController: NSWindowController, NSWindowDelegate {
     private let runner: AssistantConversationRunning
     private let rootView = NSView()
@@ -10,6 +14,8 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
     private let transcriptView = ConversationTranscriptView()
     private let inputField = ConversationInputTextField()
     private lazy var inputContainerView = ConversationInputContainerView(inputField: inputField)
+    private let sendStopButton = NSButton()
+    private let providerHintLabel = NSTextField()
     private let newConversationButton = NSButton()
     private let closeButton = NSButton()
     private let dragHandleView = ConversationDragHandleView()
@@ -32,12 +38,16 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
     private var activeSession: AssistantSession?
     private var pendingQuestion: String?
     private var streamingAnswer: String?
+    private var typewriterTarget: String?
+    private var typewriterTimer: Timer?
     private var isRunning = false
     private var requestGeneration = 0
+    private var preferencesObserver: Any?
     private let hoverAnimationKey = "desktopCompanionConversationHover"
     var onBodySizeChanged: ((NSSize) -> Void)?
     var onBodyOffsetChanged: ((NSPoint?) -> Void)?
     var onRunningStateChanged: ((Bool) -> Void)?
+    var onConversationOutcome: ((Bool) -> Void)?
 
     init(
         package: CompanionPackage? = CompanionPackageLoader.selectedPackage(),
@@ -73,6 +83,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         super.init(window: panel)
 
         panel.delegate = self
+        applyTextScaleFromDefaults()
         setupViews()
     }
 
@@ -94,6 +105,8 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         window.orderFrontRegardless()
         startHoverAnimation()
         focusInputField()
+        updateProviderHint()
+        registerPreferencesObserverIfNeeded()
     }
 
     func move(anchoredAt mouthScreenPoint: NSPoint, companionFrame: NSRect) {
@@ -108,6 +121,7 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
     }
 
     func closeBubble() {
+        stopTypewriter()
         runner.cancel()
         setRunning(false)
         stopHoverAnimation()
@@ -154,9 +168,14 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
     }
 
     func windowWillClose(_ notification: Notification) {
+        stopTypewriter()
         runner.cancel()
         setRunning(false)
         stopHoverAnimation()
+        if let obs = preferencesObserver {
+            NotificationCenter.default.removeObserver(obs)
+            preferencesObserver = nil
+        }
     }
 
     static func frame(
@@ -251,6 +270,26 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         inputField.cell?.wraps = false
         inputField.cell?.isScrollable = true
 
+        sendStopButton.translatesAutoresizingMaskIntoConstraints = false
+        sendStopButton.isBordered = false
+        sendStopButton.image = NSImage(
+            systemSymbolName: "arrow.up.circle.fill",
+            accessibilityDescription: "Send"
+        )
+        sendStopButton.imageScaling = .scaleProportionallyUpOrDown
+        sendStopButton.contentTintColor = AppTheme.accent
+        sendStopButton.target = self
+        sendStopButton.action = #selector(sendStopRequested)
+
+        providerHintLabel.translatesAutoresizingMaskIntoConstraints = false
+        providerHintLabel.isEditable = false
+        providerHintLabel.isBezeled = false
+        providerHintLabel.isBordered = false
+        providerHintLabel.drawsBackground = false
+        providerHintLabel.font = NSFont.systemFont(ofSize: 10)
+        providerHintLabel.textColor = NSColor.white.withAlphaComponent(0.45)
+        providerHintLabel.alignment = .left
+
         newConversationButton.isBordered = false
         newConversationButton.image = NSImage(
             systemSymbolName: "arrow.clockwise.circle.fill",
@@ -303,6 +342,8 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         bubbleView.addSubview(scrollView)
         bubbleView.addSubview(inputContainerView)
         inputContainerView.addSubview(inputField)
+        inputContainerView.addSubview(sendStopButton)
+        bubbleView.addSubview(providerHintLabel)
         bubbleView.addSubview(dragHandleView)
         bubbleView.addSubview(newConversationButton)
         bubbleView.addSubview(closeButton)
@@ -335,8 +376,13 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
             resizeGripView.widthAnchor.constraint(equalToConstant: 44),
             resizeGripView.heightAnchor.constraint(equalToConstant: 44),
 
+            sendStopButton.trailingAnchor.constraint(equalTo: inputContainerView.trailingAnchor, constant: -8),
+            sendStopButton.centerYAnchor.constraint(equalTo: inputContainerView.centerYAnchor),
+            sendStopButton.widthAnchor.constraint(equalToConstant: 26),
+            sendStopButton.heightAnchor.constraint(equalToConstant: 26),
+
             inputField.leadingAnchor.constraint(equalTo: inputContainerView.leadingAnchor, constant: 14),
-            inputField.trailingAnchor.constraint(equalTo: inputContainerView.trailingAnchor, constant: -14),
+            inputField.trailingAnchor.constraint(equalTo: sendStopButton.leadingAnchor, constant: -6),
             inputField.centerYAnchor.constraint(equalTo: inputContainerView.centerYAnchor),
             inputField.heightAnchor.constraint(equalToConstant: 22)
         ])
@@ -352,7 +398,10 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
 
         pendingQuestion = question
         streamingAnswer = nil
+        stopTypewriter()
+        typewriterTarget = nil
         setRunning(true)
+        updateSendStopButton()
         inputField.stringValue = ""
         inputField.isEnabled = false
         renderTranscript(status: "Thinking...")
@@ -368,8 +417,8 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
                 return
             }
 
-            self.streamingAnswer = streamedText
-            self.renderTranscript()
+            self.typewriterTarget = streamedText
+            self.startTypewriterIfNeeded()
         } completion: { [weak self] result in
             guard let self else {
                 return
@@ -379,37 +428,77 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
             }
 
             self.setRunning(false)
+            self.updateSendStopButton()
             self.inputField.isEnabled = true
             self.focusInputField()
+            self.updateProviderHint()
 
             switch result {
-            case .success(let result):
-                self.activeSession = result.session
+            case .success(let completionResult):
+                let previousProviderID = self.activeSession?.providerID
+                self.activeSession = completionResult.session
                 if let pendingQuestion = self.pendingQuestion {
-                    self.history.append(AssistantConversationTurn(question: pendingQuestion, answer: result.answer))
+                    self.history.append(AssistantConversationTurn(question: pendingQuestion, answer: completionResult.answer))
                 }
                 self.pendingQuestion = nil
-                self.streamingAnswer = nil
+                // Snap typewriter to final answer
+                self.typewriterTarget = completionResult.answer
+                self.finishTypewriter(answer: completionResult.answer)
                 self.renderTranscript()
+                if let prev = previousProviderID, prev != completionResult.session.providerID {
+                    let name = AssistantProviderRegistry.allProviders()
+                        .first(where: { $0.id == completionResult.session.providerID })?
+                        .displayName ?? completionResult.session.providerID
+                    self.renderTranscript(status: "Switched to \(name) — new session.")
+                }
+                self.onConversationOutcome?(true)
             case .failure(let error):
                 self.streamingAnswer = nil
-                self.renderTranscript(status: error.userMessage)
+                self.typewriterTarget = nil
+                self.stopTypewriter()
+                if error == .cancelled {
+                    self.renderTranscript(status: "Stopped.")
+                } else {
+                    self.renderTranscript(status: error.userMessage)
+                    self.onConversationOutcome?(false)
+                }
             }
+        }
+    }
+
+    @objc private func sendStopRequested() {
+        if isRunning {
+            requestGeneration += 1
+            runner.cancel()
+            stopTypewriter()
+            streamingAnswer = nil
+            typewriterTarget = nil
+            setRunning(false)
+            updateSendStopButton()
+            inputField.isEnabled = true
+            focusInputField()
+            renderTranscript(status: "Stopped.")
+        } else {
+            submitRequested()
         }
     }
 
     @objc private func newConversationRequested() {
         requestGeneration += 1
+        stopTypewriter()
         runner.cancel()
         history.removeAll()
         activeSession = nil
         pendingQuestion = nil
         streamingAnswer = nil
+        typewriterTarget = nil
         inputField.stringValue = ""
         inputField.isEnabled = true
         setRunning(false)
+        updateSendStopButton()
         renderTranscript()
         focusInputField()
+        updateProviderHint()
     }
 
     private func setRunning(_ isRunning: Bool) {
@@ -530,9 +619,22 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
                 constant: layout.inputRect.minY - layout.bodyRect.minY
             ),
             inputContainerView.widthAnchor.constraint(equalToConstant: layout.inputRect.width),
-            inputContainerView.heightAnchor.constraint(equalToConstant: layout.inputRect.height)
+            inputContainerView.heightAnchor.constraint(equalToConstant: layout.inputRect.height),
+
+            providerHintLabel.leadingAnchor.constraint(
+                equalTo: bubbleView.leadingAnchor,
+                constant: layout.inputRect.minX - layout.bodyRect.minX
+            ),
+            providerHintLabel.topAnchor.constraint(equalTo: inputContainerView.bottomAnchor, constant: 3),
+            providerHintLabel.widthAnchor.constraint(equalToConstant: layout.inputRect.width),
+            providerHintLabel.heightAnchor.constraint(equalToConstant: 13)
         ]
         NSLayoutConstraint.activate(themeConstraints)
+
+        providerHintLabel.isHidden = !conversationProviderHintShouldBeVisible(
+            bodyMaxY: layout.bodyRect.maxY,
+            inputMaxY: layout.inputRect.maxY
+        )
 
         guard let window else {
             return
@@ -695,6 +797,98 @@ final class ConversationBubbleWindowController: NSWindowController, NSWindowDele
         }
 
         return offset
+    }
+
+    private func updateSendStopButton() {
+        if isRunning {
+            sendStopButton.image = NSImage(
+                systemSymbolName: "stop.circle.fill",
+                accessibilityDescription: "Stop"
+            )
+            sendStopButton.toolTip = "Stop"
+        } else {
+            sendStopButton.image = NSImage(
+                systemSymbolName: "arrow.up.circle.fill",
+                accessibilityDescription: "Send"
+            )
+            sendStopButton.toolTip = "Send"
+        }
+    }
+
+    private func updateProviderHint() {
+        let name = AssistantProviderRegistry.selectedProvider().displayName
+        providerHintLabel.stringValue = "via \(name)"
+    }
+
+    private func registerPreferencesObserverIfNeeded() {
+        guard preferencesObserver == nil else {
+            return
+        }
+
+        preferencesObserver = NotificationCenter.default.addObserver(
+            forName: .conversationPreferencesChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.applyTextScaleFromDefaults()
+                self?.updateProviderHint()
+            }
+        }
+    }
+
+    private func applyTextScaleFromDefaults() {
+        let scale = ConversationTextScaleStore.selectedScale()
+        var style = ConversationTranscriptStyle.defaultStyle
+        style.user.font = NSFont.systemFont(ofSize: 14 * scale, weight: .medium)
+        style.assistant.font = NSFont.systemFont(ofSize: 16 * scale)
+        style.status.font = NSFont.systemFont(ofSize: 13 * scale)
+        style.emptyPrompt.font = NSFont.systemFont(ofSize: 16 * scale, weight: .medium)
+        transcriptView.updateTextStyle(style)
+    }
+
+    // MARK: - Typewriter
+
+    private func startTypewriterIfNeeded() {
+        guard typewriterTimer == nil else {
+            return
+        }
+
+        typewriterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.typewriterTick()
+            }
+        }
+    }
+
+    private func typewriterTick() {
+        guard let target = typewriterTarget else {
+            stopTypewriter()
+            return
+        }
+
+        let current = streamingAnswer ?? ""
+        guard current.count < target.count else {
+            streamingAnswer = target
+            renderTranscript()
+            return
+        }
+
+        let remaining = target.count - current.count
+        let step = max(6, remaining / 20)
+        let targetIndex = target.index(target.startIndex, offsetBy: min(current.count + step, target.count))
+        streamingAnswer = String(target[..<targetIndex])
+        renderTranscript()
+    }
+
+    private func finishTypewriter(answer: String) {
+        stopTypewriter()
+        streamingAnswer = nil
+    }
+
+    private func stopTypewriter() {
+        typewriterTimer?.invalidate()
+        typewriterTimer = nil
     }
 
     private func startHoverAnimation() {
@@ -951,7 +1145,11 @@ private final class ConversationBubblePanel: NSPanel {
 final class ConversationTranscriptView: NSView {
     var items: [ConversationTranscriptItem] = [.emptyPrompt("Ask me anything.")] {
         didSet {
-            rebuildRows()
+            if canIncrementallyUpdate(from: oldValue, to: items) {
+                updateLastRow()
+            } else {
+                rebuildRows()
+            }
         }
     }
     private(set) var textStyle = ConversationTranscriptStyle.defaultStyle
@@ -995,6 +1193,47 @@ final class ConversationTranscriptView: NSView {
         layer?.backgroundColor = NSColor.clear.cgColor
     }
 
+    private func canIncrementallyUpdate(
+        from old: [ConversationTranscriptItem],
+        to new: [ConversationTranscriptItem]
+    ) -> Bool {
+        guard old.count == new.count, old.count > 0 else {
+            return false
+        }
+
+        // Only the last item may differ, and must be the same kind
+        for i in 0 ..< old.count - 1 {
+            guard old[i] == new[i] else {
+                return false
+            }
+        }
+
+        let oldLast = old[old.count - 1]
+        let newLast = new[new.count - 1]
+        return itemKind(oldLast) == itemKind(newLast)
+    }
+
+    private func itemKind(_ item: ConversationTranscriptItem) -> String {
+        switch item {
+        case .emptyPrompt: "emptyPrompt"
+        case .user: "user"
+        case .assistant: "assistant"
+        case .status: "status"
+        }
+    }
+
+    private func updateLastRow() {
+        guard let lastItem = items.last,
+              let lastRow = rowViews.last else {
+            rebuildRows()
+            return
+        }
+
+        let style = textStyle.itemStyle(for: lastItem)
+        lastRow.updateContent(item: lastItem, style: style)
+        needsLayout = true
+    }
+
     private func rebuildRows() {
         for rowView in rowViews {
             rowView.removeFromSuperview()
@@ -1023,8 +1262,31 @@ final class ConversationTranscriptView: NSView {
 
         for item in items {
             let style = textStyle.itemStyle(for: item)
+
+            if case .assistant(let text) = item {
+                let blocks = ConversationMarkdown.parse(text)
+                if !blocks.isEmpty {
+                    let blockLayouts = measureAssistantBlocks(blocks, contentWidth: width, style: style)
+                    let totalHeight = blockLayouts.last.map { $0.frame.maxY } ?? 0
+                    let chipHeight = style.contentInsets.top + totalHeight + style.contentInsets.bottom
+                    let rowRect = NSRect(x: 0, y: y, width: width, height: chipHeight)
+                    let backgroundRect = NSRect(x: 0, y: 0, width: width, height: chipHeight)
+                    rows.append(RowLayout(
+                        item: item,
+                        frame: rowRect,
+                        backgroundRect: backgroundRect,
+                        textRect: .zero,
+                        style: style,
+                        blockLayouts: blockLayouts
+                    ))
+                    y += chipHeight + style.rowSpacing
+                    continue
+                }
+            }
+
+            // Non-assistant (or empty-block assistant): single chip
             let maxTextWidth = max(width - style.contentInsets.left - style.contentInsets.right, 1)
-            let attributedText = attributedString(for: item, style: style)
+            let attributedText = item.attributedString(style: style)
             let textBounds = attributedText.boundingRect(
                 with: NSSize(width: maxTextWidth, height: CGFloat.greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading]
@@ -1040,40 +1302,119 @@ final class ConversationTranscriptView: NSView {
                 width: max(chipWidth - style.contentInsets.left - style.contentInsets.right, 1),
                 height: textSize.height
             )
-            rows.append(
-                RowLayout(
-                    item: item,
-                    frame: rowRect,
-                    backgroundRect: backgroundRect,
-                    textRect: textRect,
-                    style: style
-                )
-            )
+            rows.append(RowLayout(
+                item: item,
+                frame: rowRect,
+                backgroundRect: backgroundRect,
+                textRect: textRect,
+                style: style,
+                blockLayouts: nil
+            ))
             y += chipHeight + style.rowSpacing
         }
 
         return rows
     }
 
-    private func attributedString(
-        for item: ConversationTranscriptItem,
+    // MARK: - Block measuring (shared between measuredHeight and apply)
+
+    private static let blockSpacing: CGFloat = 8
+    private static let codeHeaderHeight: CGFloat = 22
+    private static let codeBodyPadding: CGFloat = 10
+
+    private func measureAssistantBlocks(
+        _ blocks: [ConversationMarkdownBlock],
+        contentWidth: CGFloat,
         style: ConversationTranscriptItemStyle
-    ) -> NSAttributedString {
-        item.attributedString(style: style)
+    ) -> [BlockLayout] {
+        var result: [BlockLayout] = []
+        var blockY: CGFloat = 0
+
+        for (idx, block) in blocks.enumerated() {
+            let blockFrame: NSRect
+            switch block {
+            case .paragraph(let text):
+                let maxW = max(contentWidth - style.contentInsets.left - style.contentInsets.right, 1)
+                let attrText = ConversationMarkdownRenderer.attributedParagraph(
+                    text,
+                    font: style.font,
+                    textColor: style.textColor
+                )
+                let bounds = attrText.boundingRect(
+                    with: NSSize(width: maxW, height: CGFloat.greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading]
+                )
+                let h = ceil(bounds.height)
+                blockFrame = NSRect(
+                    x: style.contentInsets.left,
+                    y: style.contentInsets.top + blockY,
+                    width: max(ceil(bounds.width), 1),
+                    height: h
+                )
+
+            case .code(let lang, let body, let isDiff):
+                let codeTextWidth = max(
+                    contentWidth - 2 * Self.codeBodyPadding,
+                    1
+                )
+                let attrBody = ConversationMarkdownRenderer.attributedCodeBody(
+                    body,
+                    isDiff: isDiff,
+                    width: codeTextWidth
+                )
+                let bodyBounds = attrBody.boundingRect(
+                    with: NSSize(width: codeTextWidth, height: CGFloat.greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading]
+                )
+                let codeBodyHeight = max(ceil(bodyBounds.height), 1)
+                let containerHeight = Self.codeHeaderHeight
+                    + Self.codeBodyPadding
+                    + codeBodyHeight
+                    + Self.codeBodyPadding
+                _ = lang
+                blockFrame = NSRect(
+                    x: 0,
+                    y: style.contentInsets.top + blockY,
+                    width: contentWidth,
+                    height: containerHeight
+                )
+            }
+
+            result.append(BlockLayout(block: block, frame: blockFrame))
+            blockY += blockFrame.height
+            if idx < blocks.count - 1 {
+                blockY += Self.blockSpacing
+            }
+        }
+
+        return result
     }
 }
 
+// MARK: - Block layout types
+
+private struct BlockLayout {
+    let block: ConversationMarkdownBlock
+    let frame: NSRect
+}
+
+// MARK: - TranscriptRowView
+
 private final class TranscriptRowView: NSView {
-    private let item: ConversationTranscriptItem
-    private let style: ConversationTranscriptItemStyle
+    private var item: ConversationTranscriptItem
+    private var style: ConversationTranscriptItemStyle
     private let backgroundView = NSView()
-    private let textView = NSTextView()
+    // Single-text mode
+    private var textView: NSTextView?
+    // Block-stack mode
+    private var blockViews: [NSView] = []
 
     init(item: ConversationTranscriptItem, style: ConversationTranscriptItemStyle) {
         self.item = item
         self.style = style
         super.init(frame: .zero)
-        setupView()
+        setupChrome()
+        buildContent()
     }
 
     required init?(coder: NSCoder) {
@@ -1089,15 +1430,48 @@ private final class TranscriptRowView: NSView {
         backgroundView.frame = row.backgroundRect
         backgroundView.layer?.backgroundColor = row.style.backgroundColor.cgColor
         backgroundView.layer?.cornerRadius = row.style.cornerRadius
-        textView.frame = row.textRect
 
-        textView.textContainer?.containerSize = NSSize(
-            width: max(textView.frame.width, 1),
-            height: CGFloat.greatestFiniteMagnitude
-        )
+        if let layouts = row.blockLayouts {
+            applyBlockLayouts(layouts)
+        } else if let tv = textView {
+            tv.frame = row.textRect
+            tv.textContainer?.containerSize = NSSize(
+                width: max(tv.frame.width, 1),
+                height: CGFloat.greatestFiniteMagnitude
+            )
+        }
     }
 
-    private func setupView() {
+    /// Called for the incremental streaming path (last row in place).
+    func updateContent(item: ConversationTranscriptItem, style: ConversationTranscriptItemStyle) {
+        self.item = item
+        self.style = style
+
+        if case .assistant(let text) = item {
+            let blocks = ConversationMarkdown.parse(text)
+            if !blocks.isEmpty {
+                rebuildBlockViews(blocks: blocks)
+                textView?.removeFromSuperview()
+                textView = nil
+                setAccessibilityLabel(item.text)
+                return
+            }
+        }
+
+        // Single-text mode
+        clearBlockViews()
+        if textView == nil {
+            let tv = makeTextView()
+            addSubview(tv)
+            textView = tv
+        }
+        textView?.textStorage?.setAttributedString(item.attributedString(style: style))
+        textView?.setAccessibilityLabel(item.text)
+    }
+
+    // MARK: - Setup
+
+    private func setupChrome() {
         wantsLayer = true
         layer?.backgroundColor = NSColor.clear.cgColor
         layer?.borderColor = NSColor.clear.cgColor
@@ -1109,21 +1483,243 @@ private final class TranscriptRowView: NSView {
         backgroundView.layer?.cornerRadius = style.cornerRadius
         backgroundView.layer?.masksToBounds = true
 
-        textView.isEditable = false
-        textView.isSelectable = true
-        textView.drawsBackground = false
-        textView.textContainerInset = .zero
-        textView.textContainer?.lineFragmentPadding = 0
-        textView.textContainer?.widthTracksTextView = true
-        textView.textContainer?.lineBreakMode = .byWordWrapping
-        textView.isHorizontallyResizable = false
-        textView.isVerticallyResizable = false
-        textView.textStorage?.setAttributedString(item.attributedString(style: style))
-        textView.setAccessibilityLabel(item.text)
-
         addSubview(backgroundView)
-        addSubview(textView)
     }
+
+    private func buildContent() {
+        if case .assistant(let text) = item {
+            let blocks = ConversationMarkdown.parse(text)
+            if !blocks.isEmpty {
+                rebuildBlockViews(blocks: blocks)
+                setAccessibilityLabel(item.text)
+                return
+            }
+        }
+
+        let tv = makeTextView()
+        tv.textStorage?.setAttributedString(item.attributedString(style: style))
+        tv.setAccessibilityLabel(item.text)
+        addSubview(tv)
+        textView = tv
+    }
+
+    // MARK: - Single-text helpers
+
+    private func makeTextView() -> NSTextView {
+        let tv = NSTextView()
+        tv.isEditable = false
+        tv.isSelectable = true
+        tv.drawsBackground = false
+        tv.textContainerInset = .zero
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.textContainer?.widthTracksTextView = true
+        tv.textContainer?.lineBreakMode = .byWordWrapping
+        tv.isHorizontallyResizable = false
+        tv.isVerticallyResizable = false
+        return tv
+    }
+
+    // MARK: - Block-stack helpers
+
+    private func clearBlockViews() {
+        for v in blockViews {
+            v.removeFromSuperview()
+        }
+        blockViews = []
+    }
+
+    private func rebuildBlockViews(blocks: [ConversationMarkdownBlock]) {
+        clearBlockViews()
+        for block in blocks {
+            let view = makeBlockView(for: block)
+            addSubview(view)
+            blockViews.append(view)
+        }
+    }
+
+    private func makeBlockView(for block: ConversationMarkdownBlock) -> NSView {
+        switch block {
+        case .paragraph(let text):
+            let tv = makeTextView()
+            tv.textStorage?.setAttributedString(
+                ConversationMarkdownRenderer.attributedParagraph(
+                    text,
+                    font: style.font,
+                    textColor: style.textColor
+                )
+            )
+            return tv
+
+        case .code(let lang, let body, let isDiff):
+            return CodeBlockView(language: lang, body: body, isDiff: isDiff)
+        }
+    }
+
+    private func applyBlockLayouts(_ layouts: [BlockLayout]) {
+        // If block count changed during streaming, rebuild views
+        guard blockViews.count == layouts.count else {
+            let blocks = layouts.map(\.block)
+            rebuildBlockViews(blocks: blocks)
+            textView?.removeFromSuperview()
+            textView = nil
+            applyBlockLayoutsToExistingViews(layouts)
+            return
+        }
+        applyBlockLayoutsToExistingViews(layouts)
+    }
+
+    private func applyBlockLayoutsToExistingViews(_ layouts: [BlockLayout]) {
+        for (view, layout) in zip(blockViews, layouts) {
+            view.frame = layout.frame
+            if let tv = view as? NSTextView {
+                tv.textContainer?.containerSize = NSSize(
+                    width: max(layout.frame.width, 1),
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+            }
+        }
+    }
+}
+
+// MARK: - CodeBlockView
+
+private final class CodeBlockView: NSView {
+    private let language: String
+    private let body: String
+    private let isDiff: Bool
+    private let headerView = NSView()
+    private let languageLabel = NSTextField()
+    private let copyButton = NSButton()
+    private let codeTextView = NSTextView()
+
+    static let headerHeight: CGFloat = 22
+    static let bodyPadding: CGFloat = 10
+
+    init(language: String, body: String, isDiff: Bool) {
+        self.language = language
+        self.body = body
+        self.isDiff = isDiff
+        super.init(frame: .zero)
+        setupView()
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override var isFlipped: Bool {
+        true
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        // Consume mouseDown so it doesn't bubble to the bubble body drag handler
+    }
+
+    override func layout() {
+        super.layout()
+        headerView.frame = NSRect(x: 0, y: 0, width: bounds.width, height: Self.headerHeight)
+        languageLabel.frame = NSRect(
+            x: Self.bodyPadding,
+            y: 0,
+            width: bounds.width - 60,
+            height: Self.headerHeight
+        )
+        copyButton.frame = NSRect(
+            x: bounds.width - 36,
+            y: (Self.headerHeight - 18) / 2,
+            width: 26,
+            height: 18
+        )
+        let codeY = Self.headerHeight + Self.bodyPadding
+        let codeH = max(bounds.height - codeY - Self.bodyPadding, 1)
+        codeTextView.frame = NSRect(
+            x: Self.bodyPadding,
+            y: codeY,
+            width: max(bounds.width - 2 * Self.bodyPadding, 1),
+            height: codeH
+        )
+        codeTextView.textContainer?.containerSize = NSSize(
+            width: max(codeTextView.frame.width, 1),
+            height: CGFloat.greatestFiniteMagnitude
+        )
+    }
+
+    // MARK: - Setup
+
+    private func setupView() {
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.5).cgColor
+        layer?.borderColor = NSColor.white.withAlphaComponent(0.08).cgColor
+        layer?.borderWidth = 1
+        layer?.cornerRadius = 8
+        layer?.masksToBounds = true
+
+        headerView.wantsLayer = true
+        headerView.layer?.backgroundColor = NSColor.clear.cgColor
+
+        languageLabel.isEditable = false
+        languageLabel.isBezeled = false
+        languageLabel.isBordered = false
+        languageLabel.drawsBackground = false
+        languageLabel.font = NSFont.systemFont(ofSize: 10, weight: .medium)
+        languageLabel.textColor = NSColor.white.withAlphaComponent(0.55)
+        languageLabel.alignment = .left
+        let displayLang = isDiff ? "diff" : language
+        languageLabel.stringValue = displayLang
+
+        copyButton.isBordered = false
+        copyButton.image = NSImage(
+            systemSymbolName: "doc.on.doc",
+            accessibilityDescription: "Copy code"
+        )
+        copyButton.imageScaling = .scaleProportionallyDown
+        if let img = copyButton.image {
+            let symbolConfig = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
+            copyButton.image = img.withSymbolConfiguration(symbolConfig)
+        }
+        copyButton.contentTintColor = NSColor.white.withAlphaComponent(0.6)
+        copyButton.toolTip = "Copy code"
+        copyButton.target = self
+        copyButton.action = #selector(copyCodeAction)
+
+        codeTextView.isEditable = false
+        codeTextView.isSelectable = true
+        codeTextView.drawsBackground = false
+        codeTextView.textContainerInset = .zero
+        codeTextView.textContainer?.lineFragmentPadding = 0
+        codeTextView.textContainer?.widthTracksTextView = true
+        codeTextView.textContainer?.lineBreakMode = .byWordWrapping
+        codeTextView.isHorizontallyResizable = false
+        codeTextView.isVerticallyResizable = false
+        codeTextView.textStorage?.setAttributedString(
+            ConversationMarkdownRenderer.attributedCodeBody(body, isDiff: isDiff, width: 9999)
+        )
+
+        addSubview(headerView)
+        headerView.addSubview(languageLabel)
+        headerView.addSubview(copyButton)
+        addSubview(codeTextView)
+    }
+
+    @objc private func copyCodeAction() {
+        conversationCodeBlockCopy(body, to: .general)
+    }
+}
+
+/// Writes raw code text to a pasteboard. Extracted at module scope so tests can call it directly.
+func conversationCodeBlockCopy(_ rawBody: String, to pasteboard: NSPasteboard) {
+    pasteboard.clearContents()
+    pasteboard.setString(rawBody, forType: .string)
+}
+
+/// Returns whether the provider hint label should be visible given the layout geometry.
+/// The label needs at least 16pt of space below the input container inside the body rect.
+func conversationProviderHintShouldBeVisible(bodyMaxY: CGFloat, inputMaxY: CGFloat) -> Bool {
+    bodyMaxY - inputMaxY >= 16
 }
 
 private struct RowLayout {
@@ -1132,6 +1728,7 @@ private struct RowLayout {
     let backgroundRect: NSRect
     let textRect: NSRect
     let style: ConversationTranscriptItemStyle
+    let blockLayouts: [BlockLayout]?
 }
 
 struct ConversationTranscriptStyle {
@@ -1203,6 +1800,54 @@ struct ConversationTranscriptItemStyle {
         self.cornerRadius = cornerRadius
         self.contentInsets = contentInsets
         self.rowSpacing = rowSpacing
+    }
+}
+
+enum ConversationTextScale: String, CaseIterable {
+    case small = "small"
+    case medium = "medium"
+    case large = "large"
+
+    var displayName: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .large: "Large"
+        }
+    }
+
+    var fontScale: CGFloat {
+        switch self {
+        case .small: 0.85
+        case .medium: 1.0
+        case .large: 1.15
+        }
+    }
+}
+
+enum ConversationTextScaleStore {
+    static let defaultsKey = "desktopCompanion.conversationTextScale"
+
+    static func selectedScale(userDefaults: UserDefaults = .standard) -> CGFloat {
+        guard let raw = userDefaults.string(forKey: defaultsKey),
+              let scale = ConversationTextScale(rawValue: raw) else {
+            return 1.0
+        }
+
+        return scale.fontScale
+    }
+
+    static func selectedTextScale(userDefaults: UserDefaults = .standard) -> ConversationTextScale {
+        guard let raw = userDefaults.string(forKey: defaultsKey),
+              let scale = ConversationTextScale(rawValue: raw) else {
+            return .medium
+        }
+
+        return scale
+    }
+
+    static func save(_ scale: ConversationTextScale, userDefaults: UserDefaults = .standard) {
+        userDefaults.set(scale.rawValue, forKey: defaultsKey)
     }
 }
 

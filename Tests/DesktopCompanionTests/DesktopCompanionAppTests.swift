@@ -28,16 +28,26 @@ struct DesktopCompanionAppTests {
         view.selectedConversationThemeID = "cloud-default"
         let menu = view.menu(for: event)
 
-        #expect(menu?.items.contains { $0.title == "Preview Animation" } == true)
+        #expect(menu?.items.contains { $0.title == "Animations" } == true)
         #expect(
-            menu?.items.first(where: { $0.title == "Preview Animation" })?.submenu?.items.map(\.title) ==
+            menu?.items.first(where: { $0.title == "Animations" })?.submenu?.items.map(\.title) ==
                 CompanionAnimationState.allCases.map(\.title)
         )
         #expect(menu?.items.contains { $0.title == "Test Bash" } == false)
-        #expect(menu?.items.contains { $0.title == "Conversate" } == true)
+        #expect(menu?.items.contains { $0.title == "Chat" } == true)
         #expect(menu?.items.contains { $0.title == "Reload Overlay Theme" } == true)
         #expect(menu?.items.contains { $0.title == "Companion Package" } == false)
         #expect(menu?.items.first(where: { $0.title == "Overlay Theme" })?.submenu?.items.count == 1)
+        // Header item is the first item and is disabled
+        #expect(menu?.items.first?.isEnabled == false)
+        // Remove Companion item has red attributed title
+        let removeItem = menu?.items.first(where: { $0.title == "Remove Companion" })
+        #expect(removeItem != nil)
+        let removeColor = removeItem?.attributedTitle?.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        #expect(removeColor?.usingColorSpace(.deviceRGB)?.redComponent ?? 0 > 0.5)
+        // Animations submenu has 4 items with correct enablement (all supported for default preset)
+        let animationsItems = menu?.items.first(where: { $0.title == "Animations" })?.submenu?.items ?? []
+        #expect(animationsItems.count == CompanionAnimationState.allCases.count)
     }
 
     @MainActor
@@ -193,7 +203,7 @@ struct DesktopCompanionAppTests {
         )
         let previewItems = view.menu(for: event)?
             .items
-            .first(where: { $0.title == "Preview Animation" })?
+            .first(where: { $0.title == "Animations" })?
             .submenu?
             .items ?? []
 

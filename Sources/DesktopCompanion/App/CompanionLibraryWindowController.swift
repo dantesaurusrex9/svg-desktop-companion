@@ -185,7 +185,7 @@ final class CompanionLibraryWindowController: NSWindowController {
         packageStack.spacing = AppLayout.cardStackSpacing
         packageStack.translatesAutoresizingMaskIntoConstraints = false
 
-        let documentView = FlippedDocumentView()
+        let documentView = FlippedDocView()
         documentView.translatesAutoresizingMaskIntoConstraints = false
         documentView.addSubview(packageStack)
         scrollView.documentView = documentView
@@ -227,8 +227,8 @@ final class CompanionLibraryWindowController: NSWindowController {
         }
 
         if packages.isEmpty {
-            let emptyLabel = AppTheme.label(AppCopy.emptyLibrary, font: AppTypography.sidebarHeader, color: AppTheme.secondaryText)
-            packageStack.addArrangedSubview(emptyLabel)
+            let emptyView = makeEmptyStateView()
+            packageStack.addArrangedSubview(emptyView)
             return
         }
 
@@ -238,6 +238,33 @@ final class CompanionLibraryWindowController: NSWindowController {
             packageStack.addArrangedSubview(card)
             card.widthAnchor.constraint(equalTo: packageStack.widthAnchor).isActive = true
         }
+    }
+
+    private func makeEmptyStateView() -> NSView {
+        let container = NSView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        let messageLabel = AppTheme.label(AppCopy.emptyLibrary, font: AppTypography.sidebarHeader, color: AppTheme.secondaryText)
+        messageLabel.alignment = .center
+        messageLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let hintLabel = AppTheme.label(AppCopy.emptyLibraryHint, font: AppTypography.cardDetail, color: AppTheme.secondaryText)
+        hintLabel.alignment = .center
+        hintLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        container.addSubview(messageLabel)
+        container.addSubview(hintLabel)
+
+        NSLayoutConstraint.activate([
+            messageLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            messageLabel.topAnchor.constraint(equalTo: container.topAnchor, constant: AppLayout.emptyStateTopInset),
+
+            hintLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            hintLabel.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: AppLayout.emptyStateHintSpacing),
+            hintLabel.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+
+        return container
     }
 
     private func makePackageCard(for package: CompanionPackage, activeCount: Int) -> CompanionPackageCardView {
@@ -271,171 +298,5 @@ final class CompanionLibraryWindowController: NSWindowController {
 
     @objc private func settingsRequested() {
         onOpenSettings?()
-    }
-}
-
-private final class FlippedDocumentView: NSView {
-    override var isFlipped: Bool {
-        true
-    }
-}
-
-private final class CompanionPackageCardView: RoundedPanelView {
-    var onSpawn: ((CompanionPackage) -> Void)?
-    private let package: CompanionPackage
-    private let previewView: SVGCompanionView
-
-    init(package: CompanionPackage, activeCount: Int) {
-        self.package = package
-        self.previewView = SVGCompanionView(package: package, animationPreset: package.animationPreset)
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        setup(activeCount: activeCount)
-    }
-
-    required init?(coder: NSCoder) {
-        nil
-    }
-
-    private func setup(activeCount: Int) {
-        fillColor = AppTheme.backgroundDark
-
-        let nameLabel = AppTheme.label(package.displayName, font: AppTypography.cardTitle)
-        let detailLabel = AppTheme.label(detailText, font: AppTypography.cardDetail, color: AppTheme.secondaryText)
-        let activeBadge = badge(text: activeText(count: activeCount))
-        let previewView = self.previewView
-
-        let textStack = NSStackView()
-        textStack.orientation = .vertical
-        textStack.alignment = .leading
-        textStack.spacing = AppLayout.cardTextSpacing
-        textStack.translatesAutoresizingMaskIntoConstraints = false
-        textStack.addArrangedSubview(nameLabel)
-        textStack.addArrangedSubview(detailLabel)
-
-        let actionStack = NSStackView()
-        actionStack.orientation = .horizontal
-        actionStack.alignment = .centerY
-        actionStack.spacing = AppLayout.actionStackSpacing
-        actionStack.translatesAutoresizingMaskIntoConstraints = false
-        actionStack.addArrangedSubview(activeBadge)
-
-        let supportedStates = previewView.supportedAnimationStates
-        for state in CompanionAnimationState.allCases {
-            let isSupported = supportedStates.contains(state)
-            let button = AppTheme.previewButton(
-                state.title,
-                systemSymbolName: previewSymbolName(for: state),
-                target: self,
-                action: #selector(previewRequested(_:))
-            )
-            button.identifier = NSUserInterfaceItemIdentifier(state.rawValue)
-            button.isEnabled = isSupported
-            button.toolTip = previewTooltip(for: state, isSupported: isSupported)
-            button.translatesAutoresizingMaskIntoConstraints = false
-            button.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth).isActive = true
-            actionStack.addArrangedSubview(button)
-        }
-
-        let spawnButton = AppTheme.primaryButton(AppCopy.spawnAction, target: self, action: #selector(spawnRequested))
-        spawnButton.translatesAutoresizingMaskIntoConstraints = false
-        previewView.translatesAutoresizingMaskIntoConstraints = false
-        actionStack.addArrangedSubview(spawnButton)
-
-        addSubview(textStack)
-        addSubview(previewView)
-        addSubview(actionStack)
-
-        NSLayoutConstraint.activate([
-            heightAnchor.constraint(greaterThanOrEqualToConstant: AppLayout.cardMinimumHeight),
-
-            textStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppLayout.cardTextLeadingInset),
-            textStack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            textStack.trailingAnchor.constraint(lessThanOrEqualTo: previewView.leadingAnchor, constant: -AppLayout.cardPreviewSpacing),
-
-            previewView.trailingAnchor.constraint(equalTo: actionStack.leadingAnchor, constant: -AppLayout.cardActionSpacing),
-            previewView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            previewView.widthAnchor.constraint(equalToConstant: AppLayout.cardPreviewSize),
-            previewView.heightAnchor.constraint(equalToConstant: AppLayout.cardPreviewSize),
-
-            actionStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppLayout.cardActionTrailingInset),
-            actionStack.centerYAnchor.constraint(equalTo: centerYAnchor),
-
-            spawnButton.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth),
-            spawnButton.heightAnchor.constraint(equalToConstant: AppLayout.buttonHeight)
-        ])
-    }
-
-    private var detailText: String {
-        "\(sourceText) - \(package.animationPreset.title)"
-    }
-
-    private func activeText(count: Int) -> String {
-        AppCopy.activeCount(count)
-    }
-
-    private func previewSymbolName(for state: CompanionAnimationState) -> String {
-        switch state {
-        case .typing:
-            "keyboard"
-        case .thinking:
-            "brain.head.profile"
-        }
-    }
-
-    private func previewTooltip(for state: CompanionAnimationState, isSupported: Bool) -> String {
-        if isSupported {
-            return "Preview \(state.title.lowercased()) animation"
-        }
-
-        return "\(package.animationPreset.title) does not support \(state.title.lowercased()) animation"
-    }
-
-    private func badge(text: String) -> NSView {
-        let badge = RoundedPanelView()
-        badge.fillColor = AppTheme.row
-        badge.translatesAutoresizingMaskIntoConstraints = false
-
-        let label = AppTheme.label(text, font: AppTypography.badge, color: AppTheme.secondaryText)
-        label.alignment = .center
-        label.translatesAutoresizingMaskIntoConstraints = false
-
-        badge.addSubview(label)
-
-        NSLayoutConstraint.activate([
-            badge.heightAnchor.constraint(equalToConstant: AppLayout.buttonHeight),
-            badge.widthAnchor.constraint(equalToConstant: AppLayout.actionControlWidth),
-
-            label.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: AppLayout.activeBadgeHorizontalInset),
-            label.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -AppLayout.activeBadgeHorizontalInset),
-            label.centerYAnchor.constraint(equalTo: badge.centerYAnchor)
-        ])
-
-        return badge
-    }
-
-    private var sourceText: String {
-        if package.id == CompanionPackageLoader.legacyUserPackageID {
-            return "Legacy Override"
-        }
-
-        if package.folderURL.path.contains("/Application Support/") {
-            return "Installed"
-        }
-
-        return "Bundled"
-    }
-
-    @objc private func spawnRequested() {
-        onSpawn?(package)
-    }
-
-    @objc private func previewRequested(_ sender: NSButton) {
-        guard let rawValue = sender.identifier?.rawValue,
-              let state = CompanionAnimationState(rawValue: rawValue) else {
-            return
-        }
-
-        previewView.playAnimation(state)
     }
 }

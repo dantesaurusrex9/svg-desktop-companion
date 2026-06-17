@@ -17,7 +17,8 @@ let package = Package(
             resources: [
                 .process("Resources/companion.svg"),
                 .copy("Resources/Companions"),
-                .copy("Resources/ConversationThemes")
+                .copy("Resources/ConversationThemes"),
+                .copy("Resources/Marketplace")
             ],
             linkerSettings: [
                 .linkedFramework("AppKit"),

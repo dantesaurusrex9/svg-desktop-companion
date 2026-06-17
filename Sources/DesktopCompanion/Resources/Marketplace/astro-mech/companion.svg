@@ -1,0 +1,322 @@
+<svg id="companion-art" viewBox="0 0 220 220" data-mouth-anchor="110 78" role="img" aria-label="Astro Mech — compact battle mech with gunmetal plating, cyan reactor core, and cyclopean sensor eye" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gunmetal base armor -->
+    <linearGradient id="am-gunmetal" x1="0%" y1="0%" x2="60%" y2="100%">
+      <stop offset="0%" stop-color="#484E58"/>
+      <stop offset="50%" stop-color="#2E3440"/>
+      <stop offset="100%" stop-color="#181C24"/>
+    </linearGradient>
+    <!-- Lighter armor panel -->
+    <linearGradient id="am-panel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5A626E"/>
+      <stop offset="50%" stop-color="#3A424E"/>
+      <stop offset="100%" stop-color="#1C2028"/>
+    </linearGradient>
+    <!-- Cyan reactor / eye glow -->
+    <radialGradient id="am-reactor" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="25%" stop-color="#66FFEE" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#00CCBB" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#005548" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Thruster glow -->
+    <radialGradient id="am-thruster" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#44AAFF" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#002288" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Ground shadow -->
+    <radialGradient id="am-ground" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Celebrate energy burst -->
+    <radialGradient id="am-celebrate" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#44FFEE" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#0088CC" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#003366" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Rage overcharge -->
+    <radialGradient id="am-rage" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF4400" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#882200" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Armor edge highlight -->
+    <linearGradient id="am-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7A8490" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#3A4250" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ground shadow -->
+  <ellipse cx="110" cy="208" rx="65" ry="8" fill="url(#am-ground)"/>
+
+  <!-- ══ THRUSTER EXHAUST GLOW (behind body) ══ -->
+  <!-- Left shoulder thruster flame -->
+  <ellipse cx="74" cy="72" rx="8" ry="18" fill="url(#am-thruster)" opacity="0.5"/>
+  <!-- Right shoulder thruster flame -->
+  <ellipse cx="146" cy="72" rx="8" ry="18" fill="url(#am-thruster)" opacity="0.5"/>
+
+  <!-- ══ LOWER BODY / LEGS ══ -->
+  <!-- Left leg -->
+  <polygon points="88,158 108,158 110,196 86,198" fill="url(#am-gunmetal)"/>
+  <!-- Left leg armor panel -->
+  <polygon points="90,160 106,160 108,194 88,196" fill="url(#am-panel)"/>
+  <!-- Left leg cyan stripe -->
+  <rect x="96" y="162" width="6" height="30" rx="3" fill="#00CCBB" opacity="0.5"/>
+  <!-- Left leg edge gloss -->
+  <polygon points="90,160 94,160 94,194 90,194" fill="url(#am-edge)"/>
+  <!-- Left foot -->
+  <polygon points="82,194 114,192 118,204 78,206" fill="#1C2028"/>
+  <polygon points="84,194 112,192 114,202 82,202" fill="#252C36"/>
+  <rect x="86" y="196" width="24" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+
+  <!-- Right leg -->
+  <polygon points="112,158 132,158 134,198 110,196" fill="url(#am-gunmetal)"/>
+  <polygon points="114,160 130,160 132,196 112,194" fill="url(#am-panel)"/>
+  <rect x="118" y="162" width="6" height="30" rx="3" fill="#00CCBB" opacity="0.5"/>
+  <polygon points="128,160 132,160 132,194 128,194" fill="url(#am-edge)"/>
+  <!-- Right foot -->
+  <polygon points="106,192 138,194 142,206 102,204" fill="#1C2028"/>
+  <polygon points="108,192 136,194 138,202 106,202" fill="#252C36"/>
+  <rect x="110" y="196" width="24" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+
+  <!-- ══ TORSO — blocky angular mech body ══ -->
+  <!-- Main torso block -->
+  <polygon points="76,96 144,96 148,158 72,158" fill="url(#am-gunmetal)"/>
+  <!-- Chest front armor plate -->
+  <polygon points="82,100 138,100 142,156 78,156" fill="url(#am-panel)"/>
+  <!-- Side armor grooves -->
+  <polygon points="78,96 86,96 84,156 76,154" fill="url(#am-edge)" opacity="0.6"/>
+  <polygon points="142,96 134,96 136,156 144,154" fill="#2A3040" opacity="0.4"/>
+  <!-- Central chest reactor housing -->
+  <rect x="94" y="108" width="32" height="36" rx="4" fill="#1A2030"/>
+  <rect x="96" y="110" width="28" height="32" rx="3" fill="#141A26" opacity="0.9"/>
+  <!-- Reactor core glow -->
+  <ellipse cx="110" cy="126" rx="14" ry="14" fill="url(#am-reactor)" opacity="0.9"/>
+  <ellipse cx="110" cy="126" rx="10" ry="10" fill="#00FFEE" opacity="0.6"/>
+  <ellipse cx="110" cy="126" rx="6" ry="6" fill="#FFFFFF" opacity="0.8"/>
+  <!-- Reactor hex detail ring -->
+  <ellipse cx="110" cy="126" rx="14" ry="14" fill="none" stroke="#00CCBB" stroke-width="1.5" opacity="0.6"/>
+  <ellipse cx="110" cy="126" rx="18" ry="18" fill="none" stroke="#00AABB" stroke-width="1" opacity="0.3"/>
+  <!-- Chest panel circuit lines -->
+  <rect x="82" y="102" width="20" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="118" y="102" width="20" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="82" y="148" width="16" height="2" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="122" y="148" width="16" height="2" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <!-- Waist joint band -->
+  <rect x="78" y="152" width="64" height="8" rx="2" fill="#141820"/>
+  <rect x="80" y="153" width="60" height="5" rx="1" fill="#1E2430" opacity="0.7"/>
+  <rect x="100" y="154" width="20" height="3" rx="1" fill="#00CCBB" opacity="0.3"/>
+
+  <!-- ══ SHOULDER THRUSTERS ══ -->
+  <!-- Left thruster housing -->
+  <polygon points="44,78 78,74 80,98 58,110 38,98" fill="url(#am-gunmetal)"/>
+  <polygon points="46,80 76,76 78,98 58,108 40,98" fill="url(#am-panel)" opacity="0.7"/>
+  <!-- Left thruster nozzle top -->
+  <ellipse cx="62" cy="72" rx="14" ry="8" fill="#1A2030"/>
+  <ellipse cx="62" cy="72" rx="10" ry="5" fill="url(#am-thruster)" opacity="0.7"/>
+  <ellipse cx="62" cy="72" rx="5" ry="2.5" fill="#FFFFFF" opacity="0.5"/>
+  <!-- Left thruster ring detail -->
+  <rect x="48" y="84" width="28" height="3" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="52" y="90" width="20" height="2" rx="1" fill="#44AAFF" opacity="0.3"/>
+
+  <!-- Right thruster housing -->
+  <polygon points="176,78 142,74 140,98 162,110 182,98" fill="url(#am-gunmetal)"/>
+  <polygon points="174,80 144,76 142,98 162,108 180,98" fill="url(#am-panel)" opacity="0.7"/>
+  <!-- Right thruster nozzle top -->
+  <ellipse cx="158" cy="72" rx="14" ry="8" fill="#1A2030"/>
+  <ellipse cx="158" cy="72" rx="10" ry="5" fill="url(#am-thruster)" opacity="0.7"/>
+  <ellipse cx="158" cy="72" rx="5" ry="2.5" fill="#FFFFFF" opacity="0.5"/>
+  <!-- Right thruster ring detail -->
+  <rect x="144" y="84" width="28" height="3" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="148" y="90" width="20" height="2" rx="1" fill="#44AAFF" opacity="0.3"/>
+
+  <!-- ══ ARMS ══ -->
+  <!-- Left arm -->
+  <polygon points="68,100 80,96 82,130 64,138" fill="url(#am-gunmetal)"/>
+  <polygon points="70,102 78,98 80,128 66,136" fill="url(#am-panel)" opacity="0.6"/>
+  <!-- Left forearm armored cuff -->
+  <rect x="56" y="126" width="28" height="18" rx="3" fill="#1C2028"/>
+  <rect x="58" y="127" width="24" height="15" rx="2" fill="#24303E" opacity="0.8"/>
+  <rect x="62" y="130" width="14" height="2" rx="1" fill="#00CCBB" opacity="0.5"/>
+  <rect x="62" y="135" width="14" height="2" rx="1" fill="#44AAFF" opacity="0.4"/>
+  <!-- Left fist/weapon block -->
+  <polygon points="54,138 80,134 82,152 52,154" fill="#141824"/>
+  <rect x="58" y="140" width="20" height="3" rx="1" fill="#00CCBB" opacity="0.4"/>
+
+  <!-- Right arm -->
+  <polygon points="152,96 140,100 138,130 156,138" fill="url(#am-gunmetal)"/>
+  <polygon points="150,98 142,102 140,128 154,136" fill="url(#am-panel)" opacity="0.6"/>
+  <!-- Right forearm cuff -->
+  <rect x="136" y="126" width="28" height="18" rx="3" fill="#1C2028"/>
+  <rect x="138" y="127" width="24" height="15" rx="2" fill="#24303E" opacity="0.8"/>
+  <rect x="144" y="130" width="14" height="2" rx="1" fill="#00CCBB" opacity="0.5"/>
+  <rect x="144" y="135" width="14" height="2" rx="1" fill="#44AAFF" opacity="0.4"/>
+  <!-- Right fist block -->
+  <polygon points="140,134 166,138 168,154 138,152" fill="#141824"/>
+  <rect x="142" y="140" width="20" height="3" rx="1" fill="#00CCBB" opacity="0.4"/>
+
+  <!-- ══ NECK JOINT ══ -->
+  <rect x="100" y="86" width="20" height="14" rx="4" fill="#1C2028"/>
+  <rect x="102" y="87" width="16" height="11" rx="3" fill="#242A34" opacity="0.8"/>
+  <!-- Neck circuit ring -->
+  <rect x="100" y="92" width="20" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+
+  <!-- ══ HEAD — angular mech helmet ══ -->
+  <!-- Helmet back plate -->
+  <ellipse cx="110" cy="56" rx="34" ry="32" fill="#1A1E26"/>
+  <!-- Helmet main block -->
+  <polygon points="78,36 142,36 148,58 144,78 138,88 82,88 76,78 72,58" fill="url(#am-gunmetal)"/>
+  <!-- Helmet top crest plate -->
+  <polygon points="88,28 132,28 136,36 84,36" fill="url(#am-panel)"/>
+  <rect x="100" y="26" width="20" height="4" rx="2" fill="#00CCBB" opacity="0.4"/>
+  <!-- Forehead sensor bar -->
+  <rect x="88" y="38" width="44" height="6" rx="2" fill="#1A2030"/>
+  <rect x="90" y="39" width="40" height="4" rx="1" fill="#242A38" opacity="0.8"/>
+  <!-- Sensor bar dots -->
+  <ellipse cx="96" cy="41" rx="2" ry="1.5" fill="#00CCBB" opacity="0.7"/>
+  <ellipse cx="104" cy="41" rx="2" ry="1.5" fill="#44AAFF" opacity="0.6"/>
+  <ellipse cx="112" cy="41" rx="2" ry="1.5" fill="#00CCBB" opacity="0.7"/>
+  <ellipse cx="120" cy="41" rx="2" ry="1.5" fill="#44AAFF" opacity="0.6"/>
+  <ellipse cx="128" cy="41" rx="2" ry="1.5" fill="#00CCBB" opacity="0.7"/>
+  <!-- Face plate angular cuts -->
+  <polygon points="78,52 86,46 88,54 80,60" fill="#1E2430" opacity="0.5"/>
+  <polygon points="142,52 134,46 132,54 140,60" fill="#161C28" opacity="0.4"/>
+  <!-- Side vent slots left -->
+  <rect x="74" y="58" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="74" y="63" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="74" y="68" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.3"/>
+  <!-- Side vent slots right -->
+  <rect x="138" y="58" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.4"/>
+  <rect x="138" y="63" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="138" y="68" width="8" height="2" rx="1" fill="#00CCBB" opacity="0.3"/>
+  <!-- Jaw plate -->
+  <polygon points="82,74 138,74 136,88 84,88" fill="#141C28"/>
+  <polygon points="84,76 136,76 134,86 86,86" fill="#1C2434" opacity="0.7"/>
+  <!-- Jaw vent grill -->
+  <rect x="90" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="98" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="106" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="114" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="122" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+  <rect x="130" y="78" width="4" height="6" rx="1" fill="#00CCBB" opacity="0.35"/>
+
+  <!-- ══ CYCLOPEAN EYE — single large sensor in helmet center ══ -->
+  <g class="eye-glow">
+    <!-- Eye housing ring outer -->
+    <ellipse cx="110" cy="60" rx="22" ry="16" fill="#0A0E18"/>
+    <ellipse cx="110" cy="60" rx="20" ry="14" fill="#0E1420"/>
+    <!-- Eye housing ring detail -->
+    <ellipse cx="110" cy="60" rx="20" ry="14" fill="none" stroke="#2A3848" stroke-width="2"/>
+    <!-- Eye iris / sensor lens -->
+    <ellipse cx="110" cy="60" rx="16" ry="11" fill="#001A18"/>
+    <ellipse cx="110" cy="60" rx="14" ry="9" fill="url(#am-reactor)" opacity="0.95"/>
+    <!-- Lens ring -->
+    <ellipse cx="110" cy="60" rx="14" ry="9" fill="none" stroke="#00FFEE" stroke-width="1.5" opacity="0.7"/>
+    <!-- Inner bright sensor core -->
+    <ellipse cx="110" cy="60" rx="8" ry="5" fill="#00FFEE" opacity="0.8"/>
+    <ellipse cx="110" cy="60" rx="4" ry="2.5" fill="#FFFFFF" opacity="0.9"/>
+    <!-- Scan line overlay -->
+    <rect x="94" y="59" width="32" height="1.5" rx="0.5" fill="#FFFFFF" opacity="0.3"/>
+    <!-- Lens reflection -->
+    <ellipse cx="104" cy="55" rx="4" ry="2.5" fill="#FFFFFF" opacity="0.25"/>
+  </g>
+
+  <!-- ══ HOOKS ══ -->
+
+  <!-- am-cannon-bolts: cyan energy bolts firing forward/down from shoulder mounts -->
+  <g class="am-cannon-bolts" opacity="0">
+    <!-- Left shoulder cannon bolt — arcing forward-left downward -->
+    <polygon points="52,90 34,116 22,142 14,170 20,174 30,148 44,122 60,96" fill="#00FFEE" opacity="0.85"/>
+    <polygon points="54,92 38,116 28,140 22,166 28,170 36,148 48,124 62,98" fill="#FFFFFF" opacity="0.55"/>
+    <!-- Left muzzle flash -->
+    <ellipse cx="55" cy="90" rx="12" ry="8" fill="#00FFEE" opacity="0.7"/>
+    <ellipse cx="55" cy="90" rx="6" ry="4" fill="#FFFFFF" opacity="0.7"/>
+    <!-- Right shoulder cannon bolt -->
+    <polygon points="168,90 186,116 198,142 206,170 200,174 190,148 176,122 160,96" fill="#00FFEE" opacity="0.85"/>
+    <polygon points="166,92 182,116 192,140 198,166 192,170 184,148 172,124 158,98" fill="#FFFFFF" opacity="0.55"/>
+    <!-- Right muzzle flash -->
+    <ellipse cx="165" cy="90" rx="12" ry="8" fill="#00FFEE" opacity="0.7"/>
+    <ellipse cx="165" cy="90" rx="6" ry="4" fill="#FFFFFF" opacity="0.7"/>
+    <!-- Small trail sparks -->
+    <ellipse cx="36" cy="118" rx="3" ry="3" fill="#44FFEE" opacity="0.6"/>
+    <ellipse cx="26" cy="144" rx="3" ry="3" fill="#44FFEE" opacity="0.5"/>
+    <ellipse cx="184" cy="118" rx="3" ry="3" fill="#44FFEE" opacity="0.6"/>
+    <ellipse cx="194" cy="144" rx="3" ry="3" fill="#44FFEE" opacity="0.5"/>
+  </g>
+
+  <!-- am-thruster-flare: thruster exhaust flare from shoulder/back thrusters -->
+  <g class="am-thruster-flare" opacity="0">
+    <!-- Left thruster massive flare bloom -->
+    <ellipse cx="62" cy="62" rx="18" ry="30" fill="url(#am-thruster)" opacity="0.9"/>
+    <ellipse cx="62" cy="56" rx="10" ry="16" fill="#FFFFFF" opacity="0.5"/>
+    <ellipse cx="62" cy="50" rx="5" ry="8" fill="#FFFFFF" opacity="0.7"/>
+    <!-- Left flare trail streaks -->
+    <polygon points="54,44 58,20 62,18 66,20 70,44 64,46 60,46" fill="url(#am-thruster)" opacity="0.8"/>
+    <polygon points="57,42 61,22 63,22 65,42 62,44 59,44" fill="#FFFFFF" opacity="0.5"/>
+    <!-- Right thruster massive flare -->
+    <ellipse cx="158" cy="62" rx="18" ry="30" fill="url(#am-thruster)" opacity="0.9"/>
+    <ellipse cx="158" cy="56" rx="10" ry="16" fill="#FFFFFF" opacity="0.5"/>
+    <ellipse cx="158" cy="50" rx="5" ry="8" fill="#FFFFFF" opacity="0.7"/>
+    <!-- Right flare trail streaks -->
+    <polygon points="150,44 154,20 158,18 162,20 166,44 160,46 156,46" fill="url(#am-thruster)" opacity="0.8"/>
+    <polygon points="153,42 157,22 159,22 161,42 158,44 155,44" fill="#FFFFFF" opacity="0.5"/>
+    <!-- Glow cast on body -->
+    <ellipse cx="110" cy="80" rx="50" ry="20" fill="#44AAFF" opacity="0.15"/>
+  </g>
+
+  <!-- am-scan-beam: translucent cyan scanning beam from sensor eye to lower foreground -->
+  <g class="am-scan-beam" opacity="0">
+    <!-- Beam cone from eye at y=60 projecting down toward y=220 -->
+    <polygon points="96,60 124,60 170,220 50,220" fill="#00FFEE" opacity="0.12"/>
+    <!-- Beam inner brighter core -->
+    <polygon points="104,60 116,60 148,180 72,180" fill="#00FFEE" opacity="0.18"/>
+    <!-- Beam leading edge bright line -->
+    <polygon points="104,62 116,62 120,80 100,80" fill="#FFFFFF" opacity="0.25"/>
+    <!-- Scan line horizontal sweeping -->
+    <polygon points="70,140 150,140 152,144 68,144" fill="#00FFEE" opacity="0.3"/>
+    <polygon points="74,156 146,156 148,159 72,159" fill="#00FFEE" opacity="0.2"/>
+    <!-- Origin glow at eye -->
+    <ellipse cx="110" cy="62" rx="20" ry="14" fill="#00FFEE" opacity="0.25"/>
+    <ellipse cx="110" cy="62" rx="10" ry="7" fill="#FFFFFF" opacity="0.2"/>
+  </g>
+
+  <!-- fx-celebrate: reactor/thruster blast-off celebration -->
+  <g class="fx-celebrate" opacity="0">
+    <ellipse cx="110" cy="90" rx="60" ry="56" fill="url(#am-celebrate)" opacity="0.4"/>
+    <!-- Thruster blast trails amplified -->
+    <ellipse cx="62" cy="60" rx="10" ry="22" fill="url(#am-thruster)" opacity="0.8"/>
+    <ellipse cx="158" cy="60" rx="10" ry="22" fill="url(#am-thruster)" opacity="0.8"/>
+    <!-- Radiating energy arcs -->
+    <polygon points="110,34 106,14 108,12 110,32 112,12 114,14" fill="#44FFEE" opacity="0.8"/>
+    <polygon points="110,36 80,14 82,12 110,38 138,12 140,14" fill="#00CCBB" opacity="0.5"/>
+    <!-- Data pulse rings expanding -->
+    <ellipse cx="110" cy="60" rx="48" ry="36" fill="none" stroke="#00FFEE" stroke-width="2" opacity="0.4"/>
+    <ellipse cx="110" cy="60" rx="60" ry="46" fill="none" stroke="#44AAFF" stroke-width="1.5" opacity="0.3"/>
+    <!-- Reactor core supernova -->
+    <ellipse cx="110" cy="126" rx="24" ry="24" fill="#00FFEE" opacity="0.3"/>
+    <!-- Spark nodes -->
+    <ellipse cx="62" cy="100" rx="5" ry="5" fill="#44FFEE" opacity="0.6"/>
+    <ellipse cx="158" cy="100" rx="5" ry="5" fill="#44FFEE" opacity="0.6"/>
+  </g>
+
+  <!-- fx-rage: combat overload — thermal overcharge red -->
+  <g class="fx-rage" opacity="0">
+    <ellipse cx="110" cy="130" rx="92" ry="82" fill="url(#am-rage)"/>
+    <!-- Eye sensor overcharge -->
+    <ellipse cx="110" cy="60" rx="28" ry="20" fill="#FF4400" opacity="0.35"/>
+    <!-- Thermal vent jets from sides -->
+    <ellipse cx="74" cy="74" rx="16" ry="8" fill="#FF6600" opacity="0.4" transform="rotate(-30 74 74)"/>
+    <ellipse cx="146" cy="74" rx="16" ry="8" fill="#FF6600" opacity="0.4" transform="rotate(30 146 74)"/>
+    <!-- Reactor overload glow -->
+    <ellipse cx="110" cy="126" rx="22" ry="22" fill="#FF2200" opacity="0.3"/>
+    <!-- Warning lines on chest -->
+    <rect x="94" y="104" width="32" height="3" rx="1" fill="#FF4400" opacity="0.4"/>
+    <rect x="94" y="144" width="32" height="3" rx="1" fill="#FF4400" opacity="0.4"/>
+    <!-- Dark battle glow crown -->
+    <ellipse cx="110" cy="42" rx="40" ry="18" fill="#220000" opacity="0.4"/>
+  </g>
+
+</svg>

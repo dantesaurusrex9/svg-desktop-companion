@@ -45,7 +45,7 @@ protocol AssistantConversationRunning: AnyObject {
 
 @MainActor
 final class AssistantConversationRunner: AssistantConversationRunning {
-    private let provider: any AssistantProvider
+    private let providerResolver: () -> any AssistantProvider
     private let fileManager: FileManager
     private var process: Process?
     private var completion: ((Result<AssistantConversationResult, AssistantConversationError>) -> Void)?
@@ -54,6 +54,7 @@ final class AssistantConversationRunner: AssistantConversationRunning {
     private var latestStreamText = ""
     private var activeOperation: AssistantConversationOperation?
     private var activeSession: AssistantSession?
+    private var activeProvider: (any AssistantProvider)?
     private var outputReadHandle: FileHandle?
     private var outputBuffer: AssistantProcessOutputBuffer?
     private var timeoutTimer: Timer?
@@ -61,11 +62,21 @@ final class AssistantConversationRunner: AssistantConversationRunning {
     private var didTimeOut = false
     private let timeout: TimeInterval = 120
 
+    /// Initializes the runner with a fixed concrete provider (used by tests and legacy call sites).
     init(
-        provider: any AssistantProvider = AssistantProviderRegistry.defaultProvider(),
+        provider: any AssistantProvider,
         fileManager: FileManager = .default
     ) {
-        self.provider = provider
+        self.providerResolver = { provider }
+        self.fileManager = fileManager
+    }
+
+    /// Initializes the runner resolving the provider from the registry on each `run()` call.
+    init(
+        providerResolver: @escaping () -> any AssistantProvider = { AssistantProviderRegistry.selectedProvider() },
+        fileManager: FileManager = .default
+    ) {
+        self.providerResolver = providerResolver
         self.fileManager = fileManager
     }
 
@@ -80,14 +91,16 @@ final class AssistantConversationRunner: AssistantConversationRunning {
             return
         }
 
+        let provider = providerResolver()
+
         guard let executablePath = provider.executablePath() else {
-            AppLogger.conversation.error("Assistant CLI executable not found provider_id=\(self.provider.id, privacy: .public)")
+            AppLogger.conversation.error("Assistant CLI executable not found provider_id=\(provider.id, privacy: .public)")
             completion(.failure(.assistantNotFound))
             return
         }
 
         do {
-            let workspaceURL = try conversationWorkspaceURL()
+            let workspaceURL = try conversationWorkspaceURL(providerID: provider.id)
             let outputURL = fileManager.temporaryDirectory
                 .appendingPathComponent("desktop-companion-\(provider.id)-\(UUID().uuidString).txt")
             let request = provider.makeRequest(
@@ -102,6 +115,7 @@ final class AssistantConversationRunner: AssistantConversationRunning {
             process.executableURL = URL(fileURLWithPath: request.executablePath)
             process.arguments = request.arguments
             process.currentDirectoryURL = request.currentDirectoryURL
+            process.environment = enrichedEnvironment()
 
             let inputPipe = Pipe()
             let outputPipe = Pipe()
@@ -138,6 +152,7 @@ final class AssistantConversationRunner: AssistantConversationRunning {
             latestStreamText = ""
             activeOperation = request.operation
             activeSession = session
+            activeProvider = provider
             outputReadHandle = outputPipe.fileHandleForReading
             self.outputBuffer = outputBuffer
             didCancel = false
@@ -172,10 +187,12 @@ final class AssistantConversationRunner: AssistantConversationRunning {
             self.streamParser = nil
             self.activeOperation = nil
             self.activeSession = nil
+            self.activeProvider = nil
             outputReadHandle?.readabilityHandler = nil
             outputReadHandle = nil
             outputBuffer = nil
-            AppLogger.conversation.error("Assistant launch failed provider_id=\(self.provider.id, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+            let providerID = provider.id
+            AppLogger.conversation.error("Assistant launch failed provider_id=\(providerID, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
             completion(.failure(.launchFailed(error.localizedDescription)))
         }
     }
@@ -193,6 +210,7 @@ final class AssistantConversationRunner: AssistantConversationRunning {
         streamParser = nil
         activeOperation = nil
         activeSession = nil
+        activeProvider = nil
         self.process = nil
         let completion = completion
         self.completion = nil
@@ -219,6 +237,7 @@ final class AssistantConversationRunner: AssistantConversationRunning {
         let parser = streamParser
         let operation = activeOperation ?? .start
         let priorSession = activeSession
+        let provider = activeProvider ?? providerResolver()
         consumeBufferedStreamData()
         if let streamedText = parser?.finish(), !streamedText.isEmpty {
             latestStreamText = streamedText
@@ -231,42 +250,43 @@ final class AssistantConversationRunner: AssistantConversationRunning {
         streamParser = nil
         activeOperation = nil
         activeSession = nil
+        activeProvider = nil
         outputBuffer = nil
 
         let durationMs = Int(Date().timeIntervalSince(startedAt) * 1000)
         if didCancel {
-            AppLogger.conversation.info("Assistant request cancelled provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+            AppLogger.conversation.info("Assistant request cancelled provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.cancelled))
             return
         }
 
         if didTimeOut {
-            AppLogger.conversation.error("Assistant request timed out provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant request timed out provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.timedOut))
             return
         }
 
         guard terminatedProcess.terminationStatus == 0 else {
-            AppLogger.conversation.error("Assistant request failed provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) status=\(terminatedProcess.terminationStatus) duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant request failed provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) status=\(terminatedProcess.terminationStatus) duration_ms=\(durationMs)")
             completion?(.failure(.failed(terminatedProcess.terminationStatus, sanitizedError(errorText))))
             return
         }
 
         let responseText = provider.parsedResponse(outputText: outputText, streamedText: latestStreamText)
         guard let response = responseText else {
-            AppLogger.conversation.error("Assistant response file was empty provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant response file was empty provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.missingResponse))
             return
         }
 
         let rawSessionID = parser?.sessionID ?? (operation == .resume ? priorSession?.rawSessionID : nil)
         guard let rawSessionID, !rawSessionID.isEmpty else {
-            AppLogger.conversation.error("Assistant session missing provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+            AppLogger.conversation.error("Assistant session missing provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
             completion?(.failure(.missingSession))
             return
         }
 
-        AppLogger.conversation.info("Assistant request succeeded provider_id=\(self.provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
+        AppLogger.conversation.info("Assistant request succeeded provider_id=\(provider.id, privacy: .public) operation=\(operation.rawValue, privacy: .public) duration_ms=\(durationMs)")
         completion?(.success(AssistantConversationResult(
             answer: response,
             session: AssistantSession(providerID: provider.id, rawSessionID: rawSessionID)
@@ -299,14 +319,14 @@ final class AssistantConversationRunner: AssistantConversationRunning {
         process.terminate()
     }
 
-    private func conversationWorkspaceURL() throws -> URL {
+    private func conversationWorkspaceURL(providerID: String) throws -> URL {
         let appSupport = try DesktopCompanionPaths.applicationSupportDirectory(
             fileManager: fileManager,
             create: true
         )
         let workspaceURL = appSupport
             .appendingPathComponent("AssistantConversation", isDirectory: true)
-            .appendingPathComponent(provider.id, isDirectory: true)
+            .appendingPathComponent(providerID, isDirectory: true)
 
         try fileManager.createDirectory(at: workspaceURL, withIntermediateDirectories: true)
         return workspaceURL
@@ -319,6 +339,18 @@ final class AssistantConversationRunner: AssistantConversationRunning {
         }
 
         return String(trimmed.prefix(600))
+    }
+
+    private func enrichedEnvironment() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        let inject = "/opt/homebrew/bin:/usr/local/bin:\(ProcessInfo.processInfo.environment["HOME"].map { "\($0)/.local/bin" } ?? "")"
+        if let existing = env["PATH"] {
+            env["PATH"] = "\(inject):\(existing)"
+        } else {
+            env["PATH"] = inject
+        }
+
+        return env
     }
 }
 

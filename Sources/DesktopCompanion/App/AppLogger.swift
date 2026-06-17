@@ -8,4 +8,5 @@ enum AppLogger {
     static let hotKey = Logger(subsystem: subsystem, category: "hotkey")
     static let conversation = Logger(subsystem: subsystem, category: "conversation")
     static let packages = Logger(subsystem: subsystem, category: "packages")
+    static let marketplace = Logger(subsystem: subsystem, category: "marketplace")
 }

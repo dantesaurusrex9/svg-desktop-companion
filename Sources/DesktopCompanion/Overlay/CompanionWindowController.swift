@@ -73,7 +73,11 @@ final class CompanionWindowController: NSWindowController {
         conversationController.onRunningStateChanged = { [weak self] isRunning in
             self?.content.setLoopingAnimation(Self.animationState(forConversationRunning: isRunning))
         }
+        conversationController.onConversationOutcome = { [weak self] succeeded in
+            self?.content.playAnimation(succeeded ? .celebrating : .raging)
+        }
 
+        content.companionDisplayName = package.displayName
         window.contentView = content
         refreshConversationThemeMenu()
     }
@@ -117,6 +121,7 @@ final class CompanionWindowController: NSWindowController {
     private func reloadPackage() {
         if let package = CompanionPackageLoader.package(id: instance.packageID) {
             self.package = package
+            content.companionDisplayName = package.displayName
             content.reloadSVG(package: package, animationPreset: instance.animationPreset)
         } else {
             content.reloadSVG(package: package, animationPreset: instance.animationPreset)

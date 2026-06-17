@@ -92,4 +92,28 @@ struct ConversationTranscriptTests {
 
         #expect(userBackground != assistantBackground)
     }
+
+    // MARK: - Provider hint visibility rule
+
+    @Test
+    func testProviderHintVisibleWhenGapAtLeast16pt() {
+        // bodyMaxY=100, inputMaxY=82 → gap=18 → visible
+        #expect(conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 82))
+    }
+
+    @Test
+    func testProviderHintHiddenWhenGapBelow16pt() {
+        // bodyMaxY=100, inputMaxY=86 → gap=14 → hidden
+        #expect(!conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 86))
+    }
+
+    @Test
+    func testProviderHintHiddenWhenGapExactly15pt() {
+        #expect(!conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 85))
+    }
+
+    @Test
+    func testProviderHintVisibleWhenGapExactly16pt() {
+        #expect(conversationProviderHintShouldBeVisible(bodyMaxY: 100, inputMaxY: 84))
+    }
 }
